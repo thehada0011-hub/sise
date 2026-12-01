@@ -245,6 +245,9 @@ def open_db() -> sqlite3.Connection:
         "CREATE TABLE IF NOT EXISTS collect_log ("
         "trd_date TEXT PRIMARY KEY, rows INTEGER, markets INTEGER, collected_at TEXT)"
     )
+    # src: NULL = 정산 자료, 'live' = 정산 전 실시간 경매 낙찰가를 모은 임시 자료
+    if "src" not in [r[1] for r in conn.execute("PRAGMA table_info(trades)")]:
+        conn.execute("ALTER TABLE trades ADD COLUMN src TEXT")
     return conn
 
 
@@ -264,9 +267,16 @@ def normalize(row: dict) -> tuple:
     )
 
 
-def replace_rows(conn: sqlite3.Connection, trd_date: str, rows: list[dict], market: str | None) -> None:
-    """같은 날짜(와 시장)의 기존 데이터를 지우고 새로 넣는다. 여러 번 돌려도 중복되지 않는다."""
+def insert_rows(conn: sqlite3.Connection, rows: list[dict], src: str | None = None) -> None:
     placeholders = ", ".join("?" for _ in FIELDS)
+    conn.executemany(
+        f"INSERT INTO trades ({', '.join(FIELDS)}, src) VALUES ({placeholders}, ?)",
+        [(*normalize(r), src) for r in rows],
+    )
+
+
+def replace_rows(conn: sqlite3.Connection, trd_date: str, rows: list[dict], market: str | None) -> None:
+    """같은 날짜(와 시장)의 기존 데이터(임시 실시간 자료 포함)를 지우고 새로 넣는다. 여러 번 돌려도 중복되지 않는다."""
     with conn:
         if market:
             conn.execute(
@@ -274,18 +284,76 @@ def replace_rows(conn: sqlite3.Connection, trd_date: str, rows: list[dict], mark
             )
         else:
             conn.execute("DELETE FROM trades WHERE trd_clcln_ymd=?", (trd_date,))
-        conn.executemany(
-            f"INSERT INTO trades ({', '.join(FIELDS)}) VALUES ({placeholders})",
-            [normalize(r) for r in rows],
-        )
+        insert_rows(conn, rows)
+
+
+# ---------------------------------------------------------------- 실시간 경매 (정산 전 임시 가격)
+
+LIVE_DAYS = 4  # 공판장은 정산이 2~3일 늦게 올라오기도 해서 최근 며칠은 실시간 자료로 채운다
+LIVE_KEY = ("whsl_mrkt_cd", "whsl_mrkt_nm", "corp_cd", "corp_nm", "gds_lclsf_cd", "gds_lclsf_nm",
+            "gds_mclsf_cd", "gds_mclsf_nm", "gds_sclsf_cd", "gds_sclsf_nm", "trd_se",
+            "unit_qty", "unit_cd", "unit_nm", "pkg_cd", "pkg_nm")
+
+
+def fetch_live(key: str, trd_date: str, market: str) -> list[dict]:
+    # 낙찰 시각 조건은 필수값이다. 그날 날짜로 걸면 전날 밤에 시작한 경매(가락 등)가 빠져서 넓게 건다.
+    return fetch_all(
+        REALTIME_URL, key,
+        {"cond[trd_clcln_ymd::EQ]": trd_date, "cond[scsbd_dt::LIKE]": "20", "cond[whsl_mrkt_cd::EQ]": market},
+    )
+
+
+def aggregate_live(items: list[dict], trd_date: str) -> list[dict]:
+    """낙찰 한 건씩인 실시간 자료를 정산 자료와 같은 모양(법인·품목·단위별 합계)으로 묶는다. 등급 정보는 없다."""
+    groups: dict[tuple, dict] = {}
+    for it in items:
+        price, qty = to_number(it.get("scsbd_prc")), to_number(it.get("qty"))
+        if not price or not qty or price <= 0 or qty <= 0:
+            continue
+        g = groups.setdefault(tuple(it.get(k) for k in LIVE_KEY), {"qty": 0.0, "amt": 0.0, "lo": price, "hi": price})
+        g["qty"] += qty
+        g["amt"] += price * qty
+        g["lo"], g["hi"] = min(g["lo"], price), max(g["hi"], price)
+    out = []
+    for k, g in groups.items():
+        row = dict(zip(LIVE_KEY, k))
+        unit_qty = to_number(row["unit_qty"]) or 0
+        row.update(trd_clcln_ymd=trd_date, unit_tot_qty=g["qty"] * unit_qty, totprc=g["amt"],
+                   lwprc=g["lo"], hgprc=g["hi"], avgprc=g["amt"] / g["qty"])
+        out.append(row)
+    return out
+
+
+def fill_live(conn: sqlite3.Connection, key: str, trd_date: str, market: str, settled: list[dict]) -> int:
+    """정산 자료가 아직 없는 법인만 실시간 낙찰가로 채운다. 최근 일주일 거래한 법인이 모두 정산됐으면 건너뛴다."""
+    have = {r.get("corp_cd") for r in settled}
+    expected = {r[0] for r in conn.execute(
+        """SELECT DISTINCT corp_cd FROM trades WHERE whsl_mrkt_cd = ? AND src IS NULL
+           AND trd_clcln_ymd BETWEEN date(?, '-7 day') AND date(?, '-1 day')""",
+        (market, trd_date, trd_date))}
+    if expected and expected <= have:
+        return 0
+    try:
+        live = [r for r in aggregate_live(fetch_live(key, trd_date, market), trd_date) if r["corp_cd"] not in have]
+    except ApiError as e:
+        log.warning("%s %s 실시간 경매 조회 실패: %s", trd_date, market, e)
+        return 0
+    with conn:
+        insert_rows(conn, live, src="live")
+    return len(live)
 
 
 # ---------------------------------------------------------------- 수집
 
 def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dict[str, str]) -> int:
-    """하루치 정산 데이터를 시장별로 받아 저장하고 저장한 행 수를 돌려준다."""
+    """하루치 정산 데이터를 시장별로 받아 저장하고 저장한 행 수를 돌려준다.
+
+    최근 LIVE_DAYS일은 정산이 아직 안 올라온 법인을 실시간 경매 낙찰가로 채워 둔다
+    (다음 수집 때 정산 자료가 올라와 있으면 replace_rows가 임시 자료를 지우고 정산 자료로 바꾼다).
+    """
     total = 0
     ok_markets = 0
+    use_live = trd_date >= (date.today() - timedelta(days=LIVE_DAYS)).isoformat()
     for code, name in markets.items():
         try:
             rows = fetch_all(
@@ -298,9 +366,10 @@ def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dic
             continue
         replace_rows(conn, trd_date, rows, market=code)
         ok_markets += 1
-        total += len(rows)
-        if rows:
-            log.info("%s %s: %d건", trd_date, name or code, len(rows))
+        live = fill_live(conn, key, trd_date, code, rows) if use_live else 0
+        total += len(rows) + live
+        if rows or live:
+            log.info("%s %s: 정산 %d건, 실시간 %d건", trd_date, name or code, len(rows), live)
     with conn:
         conn.execute(
             "INSERT OR REPLACE INTO collect_log VALUES (?, ?, ?, ?)",

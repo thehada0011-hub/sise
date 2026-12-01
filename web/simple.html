@@ -127,6 +127,9 @@
   .gq { color: var(--ink2); font-size: 1.05rem; }
   .g b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
   .flocal { font-size: 1.15rem; color: var(--local-dark); margin-top: 8px; }
+  .badge.live { color: var(--local-dark); background: #fdeedd; }
+  .livenote { font-size: 1.05rem; color: var(--local-dark); background: #fdf3e7; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; }
+  .gnote { font-size: 1.05rem; color: var(--ink2); padding: 10px 0 8px; border-top: 1px solid var(--line); margin-top: 10px; }
 
   /* 즐겨찾기 카드 */
   .fcard { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 22px;
@@ -334,7 +337,7 @@ function viewHome() {
   $("title").textContent = "농산물 시세";
   const n = getFavs().length;
   $("view").innerHTML = `<div class="home">
-    <div class="date">${dayText(base.date)} 경매 가격</div>
+    <div class="date">${dayText(base.date)} 경매 가격${base.live ? " (실시간)" : ""}</div>
     ${speechSupported
       ? `<button class="bigmic" id="bigMic"><div class="circle">${ICON.mic}</div><b>눌러서 말씀하세요</b><span>예: “사과 시세”</span></button>`
       : `<button class="bigmic" data-go="#/search"><div class="circle">${ICON.search}</div><b>눌러서 품목 찾기</b><span>이 휴대폰은 말로 묻기가 안 돼서<br>글자로 찾아요</span></button>`}
@@ -398,15 +401,17 @@ function localSection(loc, r, region, nationalDate) {
   const when = loc.date !== nationalDate ? ` · ${dayText(loc.date)} 경매` : "";
   const corps = loc.corps.map((c) => {
     const gong = /\(공\)/.test(c.corp);
-    const grades = [...c.grades].sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
+    // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 등급 칸 대신 안내만 보여준다
+    const grades = c.grades.filter((g) => g.grade !== "-")
+      .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
     return `<div class="corp">
       <div class="ctop">
-        <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
+        <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}${c.live ? `<span class="badge live">실시간</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
         <div class="pr">${won(c.avg)}원</div>
       </div>
-      <div class="grades">${grades.map((g) => `
+      ${grades.length ? `<div class="grades">${grades.map((g) => `
         <div class="g"><span class="gb">${esc(g.grade)}</span><span class="gq">${boxes(g.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")}
-      </div>
+      </div>` : `<div class="gnote">등급별 가격은 정산 후에 나와요</div>`}
     </div>`;
   }).join("");
   return `<h3>${esc(region)} 시세 상세</h3>
@@ -447,9 +452,10 @@ async function viewItem(name, variety, unit) {
   $("view").innerHTML = `
     <div class="item-head">
       <div class="name">${esc(name)}${hasVariety(r, name) ? `<span>${esc(r.variety)}</span>` : ""}</div>
-      <div class="meta">${esc(r.unit)} 기준 · 전국 평균 · ${dayText(data.date)} 경매</div>
+      <div class="meta">${esc(r.unit)} 기준 · 전국 평균 · ${dayText(data.date)} 경매${data.live ? ` <span class="badge live">실시간</span>` : ""}</div>
     </div>
     <div class="pricebox">
+      ${data.live ? `<div class="livenote">오늘 경매 실시간 가격이에요. 정산되면 조금 바뀔 수 있어요.</div>` : ""}
       <div class="price">${won(r.avg)}<small>원</small></div>
       <div class="chg ${ch.cls}">${ch.text}</div>
       <div class="range">싼 것 ${won(r.low)}원 ~ 비싼 것 ${won(r.high)}원</div>

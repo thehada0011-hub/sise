@@ -209,7 +209,8 @@ def api_simple(q: dict) -> dict:
         (latest, latest),
     )
     watch = [{k: e[k] for k in ("item", "variety", "unit")} for e in load_watch()]
-    return {"date": latest, "names": names, "watch": watch}
+    live = rows("SELECT MAX(src = 'live') AS l FROM trades WHERE trd_clcln_ymd = ?", (latest,))[0]["l"]
+    return {"date": latest, "names": names, "watch": watch, "live": bool(live)}
 
 
 def api_item(q: dict) -> dict:
@@ -236,7 +237,9 @@ def api_item(q: dict) -> dict:
             "markets": [{k: m[k] for k in ("market", "corp", "avg", "low", "high")} for m in markets],
             "local": local_detail(key, latest),
         })
-    return {"name": name, "date": latest, "rows": out, "region": LOCAL_REGION["name"]}
+    live = rows("SELECT MAX(src = 'live') AS l FROM trades WHERE trd_clcln_ymd = ? AND gds_mclsf_nm = ?",
+                (latest, name))[0]["l"]
+    return {"name": name, "date": latest, "rows": out, "region": LOCAL_REGION["name"], "live": bool(live)}
 
 
 def local_detail(key: dict, latest: str) -> dict | None:
@@ -258,13 +261,15 @@ def local_detail(key: dict, latest: str) -> dict | None:
         return None
     day = days[0]["d"]
     boxes = "SUM(totprc / avgprc)"  # 거래 상자(단위) 수 = 총금액 / 평균가
-    summary_sql = f"""SELECT {WEIGHTED_AVG} AS avg, {LOW} AS low, MAX(hgprc) AS high, {boxes} AS boxes
+    # live: 정산 전 실시간 경매 자료가 섞였는지 (등급 정보가 없다)
+    summary_sql = f"""SELECT {WEIGHTED_AVG} AS avg, {LOW} AS low, MAX(hgprc) AS high, {boxes} AS boxes,
+                             MAX(src = 'live') AS live
                       FROM trades WHERE trd_clcln_ymd = ? AND {cond}"""
     total = rows(summary_sql, (day, *base))[0]
     prev = rows(summary_sql, (days[1]["d"], *base))[0]["avg"] if len(days) > 1 else None
     corps = rows(
         f"""SELECT whsl_mrkt_nm AS market, corp_nm AS corp, {WEIGHTED_AVG} AS avg,
-                   {LOW} AS low, MAX(hgprc) AS high, {boxes} AS boxes
+                   {LOW} AS low, MAX(hgprc) AS high, {boxes} AS boxes, MAX(src = 'live') AS live
             FROM trades WHERE trd_clcln_ymd = ? AND {cond}
             GROUP BY 1, 2 ORDER BY avg DESC""",
         (day, *base),
