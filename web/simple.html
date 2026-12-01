@@ -83,6 +83,7 @@
   .act svg { width: 1.5em; height: 1.5em; flex: none; }
   .act.star { border-color: var(--star); color: var(--star); }
   .act.star.on { background: var(--star-bg); }
+  .act.share { width: 100%; margin-top: 10px; border-color: var(--ink); color: var(--ink); }
 
   h3 { font-size: 1.35rem; margin: 26px 2px 10px; }
   .panel { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 14px 16px; }
@@ -192,7 +193,27 @@ const ICON = {
   speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`,
   star: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`,
   search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>`,
+  share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>`,
 };
+
+// 품목 화면 공유: 갤럭시 공유 창(카카오톡·문자 등)을 띄우고, 안 되면 링크를 복사한다
+async function shareItem(name, r, date, region) {
+  const label = [name, hasVariety(r, name) ? r.variety : ""].filter(Boolean).join(" ");
+  const local = r.local ? `\n${region} 평균 ${won(r.local.avg)}원` : "";
+  const text = `[농산물 시세] ${label} ${r.unit}\n${dayText(date)} 전국 평균 ${won(r.avg)}원${local}`;
+  const url = location.href;
+  try {
+    if (navigator.share) { await navigator.share({ title: `${label} 시세`, text, url }); return; }
+  } catch (e) {
+    if (e.name === "AbortError") return; // 공유 창을 닫은 경우
+  }
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    alert("링크를 복사했어요.\n카카오톡이나 문자에 붙여넣기 하세요.");
+  } catch {
+    prompt("아래 주소를 길게 눌러 복사하세요", url);
+  }
+}
 
 let base = null;            // /api/simple: 날짜, 품목 이름 목록, 처음 즐겨찾기
 const itemCache = new Map(); // 품목 이름 → /api/item 결과
@@ -337,7 +358,7 @@ function viewHome() {
   $("title").textContent = "농산물 시세";
   const n = getFavs().length;
   $("view").innerHTML = `<div class="home">
-    <div class="date">${dayText(base.date)} 경매 가격${base.live ? " (실시간)" : ""}</div>
+    <div class="date">${dayText(base.date)} 실시간 경매 가격</div>
     ${speechSupported
       ? `<button class="bigmic" id="bigMic"><div class="circle">${ICON.mic}</div><b>눌러서 말씀하세요</b><span>예: “사과 시세”</span></button>`
       : `<button class="bigmic" data-go="#/search"><div class="circle">${ICON.search}</div><b>눌러서 품목 찾기</b><span>이 휴대폰은 말로 묻기가 안 돼서<br>글자로 찾아요</span></button>`}
@@ -406,12 +427,12 @@ function localSection(loc, r, region, nationalDate) {
       .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
     return `<div class="corp">
       <div class="ctop">
-        <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}${c.live ? `<span class="badge live">실시간</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
+        <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
         <div class="pr">${won(c.avg)}원</div>
       </div>
       ${grades.length ? `<div class="grades">${grades.map((g) => `
         <div class="g"><span class="gb">${esc(g.grade)}</span><span class="gq">${boxes(g.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")}
-      </div>` : `<div class="gnote">등급별 가격은 정산 후에 나와요</div>`}
+      </div>` : ""}
     </div>`;
   }).join("");
   return `<h3>${esc(region)} 시세 상세</h3>
@@ -452,10 +473,9 @@ async function viewItem(name, variety, unit) {
   $("view").innerHTML = `
     <div class="item-head">
       <div class="name">${esc(name)}${hasVariety(r, name) ? `<span>${esc(r.variety)}</span>` : ""}</div>
-      <div class="meta">${esc(r.unit)} 기준 · 전국 평균 · ${dayText(data.date)} 경매${data.live ? ` <span class="badge live">실시간</span>` : ""}</div>
+      <div class="meta">${esc(r.unit)} 기준 · 전국 평균 · ${dayText(data.date)} 경매</div>
     </div>
     <div class="pricebox">
-      ${data.live ? `<div class="livenote">오늘 경매 실시간 가격이에요. 정산되면 조금 바뀔 수 있어요.</div>` : ""}
       <div class="price">${won(r.avg)}<small>원</small></div>
       <div class="chg ${ch.cls}">${ch.text}</div>
       <div class="range">싼 것 ${won(r.low)}원 ~ 비싼 것 ${won(r.high)}원</div>
@@ -463,6 +483,7 @@ async function viewItem(name, variety, unit) {
         <button class="act" id="speakBtn">${ICON.speak}소리로 듣기</button>
         <button class="act star ${isFav(fav) ? "on" : ""}" id="favBtn">${ICON.star(isFav(fav))}<span>${isFav(fav) ? "즐겨찾기 됨" : "즐겨찾기"}</span></button>
       </div>
+      <button class="act share" id="shareBtn">${ICON.share}공유하기</button>
     </div>
     <h3>최근 두 달 가격</h3>
     <div class="panel">${chart(r.trend, r.local?.trend, region)}</div>
@@ -472,6 +493,7 @@ async function viewItem(name, variety, unit) {
     <h3>다른 지역 시세</h3>
     <div id="mktPanel">${r.markets.length ? `<button class="more-btn" id="moreMkt">전국 시장 ${r.markets.length}곳 모두 보기</button>` : `<div class="chart-note">시장별 기록이 없어요.</div>`}</div>`;
   $("speakBtn").addEventListener("click", () => say(speech(name, r, data.date, region)));
+  $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date, region));
   $("favBtn").addEventListener("click", (e) => {
     const on = toggleFav(fav);
     e.currentTarget.classList.toggle("on", on);

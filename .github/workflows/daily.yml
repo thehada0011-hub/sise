@@ -10,6 +10,11 @@ on:
     - cron: "0 9 * * *"   # 한국 시간 18:00
     - cron: "0 13 * * *"  # 한국 시간 22:00
   workflow_dispatch:
+    inputs:
+      days:
+        description: "최근 며칠을 다시 받을지 (기본 4, 실시간 자료는 약 한 달 보관)"
+        required: false
+        default: "4"
 
 permissions:
   contents: read
@@ -42,7 +47,7 @@ jobs:
         env:
           API_KEY: ${{ secrets.API_KEY }}
         run: |
-          if [ -f data/prices.db ]; then DAYS=4; else DAYS=62; fi
+          if [ -f data/prices.db ]; then DAYS="${{ github.event.inputs.days || '4' }}"; else DAYS=62; fi
           python collector.py --days "$DAYS" --no-excel --keep-days 70
 
       - name: 수집 DB 보관
