@@ -580,10 +580,12 @@ $("sheet").addEventListener("click", (e) => {
 });
 
 /* ---------------- 시작 ---------------- */
+let loadedAt = 0;
 (async () => {
   try {
     base = await getJSON(URLS.simple);
     if (!base.date) throw new Error("no data");
+    loadedAt = Date.now();
   } catch {
     $("view").innerHTML = `<div class="notice">시세를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 열어 주세요.</div>`;
     return;
@@ -593,8 +595,39 @@ $("sheet").addEventListener("click", (e) => {
   route();
 })();
 
-// 인터넷에 올린 사이트는 홈 화면에 앱으로 설치할 수 있게 서비스 워커를 등록한다
-if (STATIC_DATA && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// 홈 화면 앱은 껐다 켜도 뒤에서 계속 살아 있어 처음 받은 시세를 며칠씩 보여줄 수 있다.
+// 다시 화면에 나올 때 10분이 지났으면 새 시세가 있는지 확인하고, 날짜가 바뀌었으면 다시 그린다.
+const REFRESH_AFTER = 10 * 60 * 1000;
+async function refreshIfStale() {
+  if (!base || Date.now() - loadedAt < REFRESH_AFTER) return;
+  try {
+    const fresh = await getJSON(URLS.simple);
+    loadedAt = Date.now();
+    if (fresh.date && fresh.date !== base.date) {
+      base = fresh;
+      itemCache.clear();
+      route();
+    }
+  } catch {} // 인터넷이 잠깐 끊겼으면 다음에 다시 확인
+}
+
+// 인터넷에 올린 사이트는 홈 화면에 앱으로 설치할 수 있게 서비스 워커를 등록한다.
+// 화면(코드)이 바뀌어 새 서비스 워커가 자리를 잡으면 한 번 새로 고쳐 새 화면을 보여준다.
+let swReg = null;
+if (STATIC_DATA && "serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => { swReg = r; }).catch(() => {});
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  swReg?.update().catch(() => {});
+  refreshIfStale();
+});
 </script>
 </body>
 </html>

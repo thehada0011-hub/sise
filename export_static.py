@@ -14,6 +14,7 @@ import math
 import shutil
 import struct
 import zlib
+from datetime import datetime
 from pathlib import Path
 
 import dashboard
@@ -79,14 +80,19 @@ MANIFEST = {
     ],
 }
 
-# 화면은 캐시해 두고, 시세(JSON)는 항상 새로 받되 인터넷이 끊기면 마지막 시세를 보여준다
+# 화면은 캐시해 두고, 시세(JSON)는 항상 새로 받되 인터넷이 끊기면 마지막 시세를 보여준다.
+# 캐시 이름에 빌드 시각을 넣어 배포할 때마다 sw.js 내용이 바뀌게 한다 → 휴대폰이 새 버전을 알아채고 옛 캐시를 지운다.
 SERVICE_WORKER = """
-const CACHE = "sise-v1";
+const CACHE = "sise-__BUILD__";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "manifest.webmanifest", "icons/icon-192.png"])));
   self.skipWaiting();
 });
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(
+  caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
@@ -137,7 +143,8 @@ def build(out: Path) -> None:
         html = html.replace(marker, replacement)
     (out / "index.html").write_text(html, encoding="utf-8")
     write_json(out / "manifest.webmanifest", MANIFEST)
-    (out / "sw.js").write_text(SERVICE_WORKER, encoding="utf-8")
+    build_id = datetime.now().strftime("%Y%m%d%H%M%S")
+    (out / "sw.js").write_text(SERVICE_WORKER.replace("__BUILD__", build_id), encoding="utf-8")
     for size in (192, 512):
         (out / "icons" / f"icon-{size}.png").write_bytes(icon_png(size))
     (out / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages가 파일을 그대로 올리게 한다
