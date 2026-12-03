@@ -168,9 +168,31 @@ def favorite_items(conn: sqlite3.Connection) -> list[tuple[str, str, str]]:
     return out
 
 
+FALLBACK_DIR = c.BASE_DIR / "fallback"
+
+
+def load_fallback(trd_date: str) -> dict:
+    """PC가 받아 저장소에 올려 둔 품목별 자료. 통합홈페이지가 해외(클라우드) 접속을 막아서 쓴다."""
+    path = FALLBACK_DIR / f"{trd_date}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def save_fallback(trd_date: str, saved: dict) -> None:
+    if not saved:
+        return
+    FALLBACK_DIR.mkdir(exist_ok=True)
+    data = {**load_fallback(trd_date), **saved}
+    (FALLBACK_DIR / f"{trd_date}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
 def collect_web(conn: sqlite3.Connection, trd_date: str) -> int:
-    """즐겨찾기 품목을 통합홈페이지에서 받아 그 날짜·품목 자료를 바꿔 넣는다. 받은 낙찰 건수를 돌려준다."""
+    """즐겨찾기 품목을 통합홈페이지에서 받아 그 날짜·품목 자료를 바꿔 넣는다. 받은 낙찰 건수를 돌려준다.
+
+    통합홈페이지에 접속하지 못하면(클라우드) PC가 올려 둔 fallback/날짜.json 을 대신 쓴다.
+    """
     codes = lookups(conn)
+    stored = load_fallback(trd_date)
+    saved: dict = {}
     lots_total = 0
     for large_cd, mid_cd, name in favorite_items(conn):
         try:
@@ -178,10 +200,16 @@ def collect_web(conn: sqlite3.Connection, trd_date: str) -> int:
                                                "largeCd": large_cd, "midCd": mid_cd}) or "[]")
             small_codes = {s["smallName"]: s["smallCd"] for s in small or []}
             lots = fetch_lots(trd_date, large_cd, mid_cd)
+            rows = c.aggregate_live(to_api_rows(lots, codes, large_cd, mid_cd, small_codes), trd_date)
+            if rows:
+                saved[name] = {"lots": len(lots), "rows": rows}
+            source = "통합홈페이지"
         except (c.ApiError, ValueError) as e:
-            log.error("%s %s 통합홈페이지 수집 실패: %s", trd_date, name, e)
-            continue
-        rows = c.aggregate_live(to_api_rows(lots, codes, large_cd, mid_cd, small_codes), trd_date)
+            if name not in stored:
+                log.error("%s %s 통합홈페이지 수집 실패: %s", trd_date, name, e)
+                continue
+            lots, rows = [None] * stored[name]["lots"], stored[name]["rows"]
+            source = "PC가 올린 파일"
         if not rows:
             continue
         with conn:
@@ -189,7 +217,8 @@ def collect_web(conn: sqlite3.Connection, trd_date: str) -> int:
                          (trd_date, large_cd, mid_cd))
         c.insert_rows(conn, rows, src="live")
         lots_total += len(lots)
-        log.info("%s %s: 통합홈페이지 %d건 (낙찰 %d건)", trd_date, name, len(rows), len(lots))
+        log.info("%s %s: %s %d건 (낙찰 %d건)", trd_date, name, source, len(rows), len(lots))
+    save_fallback(trd_date, saved)
     if lots_total:
         # 평일 경매일로 인정받게 수집 기록에 낙찰 건수를 남긴다 (포털 복구 후 다시 받으면 실제 건수로 바뀐다)
         with conn:
@@ -199,6 +228,25 @@ def collect_web(conn: sqlite3.Connection, trd_date: str) -> int:
                 (trd_date, max(lots_total, old[0] if old else 0), 0, c.datetime.now().isoformat(timespec="seconds")),
             )
     return lots_total
+
+
+def push_fallback() -> None:
+    """PC에서: 새로 받은 fallback 파일을 GitHub에 올린다 (올라가면 클라우드가 부모님 앱을 다시 만든다)."""
+    import os
+    import subprocess
+    if os.environ.get("GITHUB_ACTIONS") or not FALLBACK_DIR.exists():
+        return
+    git = lambda *a: subprocess.run(["git", *a], cwd=c.BASE_DIR, capture_output=True, text=True, encoding="utf-8")
+    git("add", "fallback")
+    if not git("diff", "--cached", "--quiet", "--", "fallback").returncode:
+        return  # 바뀐 게 없음
+    git("commit", "-m", "통합홈페이지 예비 자료 갱신", "--", "fallback")
+    git("pull", "--rebase", "-q")
+    r = git("push", "-q")
+    if r.returncode:
+        log.error("예비 자료 올리기 실패: %s", r.stderr.strip()[:300])
+    else:
+        log.info("예비 자료를 GitHub에 올렸습니다 (부모님 앱 갱신 시작)")
 
 
 def main() -> None:

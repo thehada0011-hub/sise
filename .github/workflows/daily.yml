@@ -9,6 +9,10 @@ on:
     - cron: "0 4 * * *"   # 한국 시간 13:00
     - cron: "0 9 * * *"   # 한국 시간 18:00
     - cron: "0 13 * * *"  # 한국 시간 22:00
+  # 포털 장애 때 PC가 통합홈페이지에서 받아 올린 예비 자료가 들어오면 바로 다시 만든다
+  push:
+    branches: [main]
+    paths: ["fallback/**"]
   workflow_dispatch:
     inputs:
       days:

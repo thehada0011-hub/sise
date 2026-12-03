@@ -513,6 +513,8 @@ def main() -> None:
     if args.keep_days:
         prune(conn, args.keep_days)
     conn.close()
+    if "agromarket" in sys.modules:
+        sys.modules["agromarket"].push_fallback()
 
 
 def prune(conn: sqlite3.Connection, keep_days: int) -> None:
