@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       days:
-        description: "최근 며칠을 다시 받을지 (기본 2 = 오늘·어제, 실시간 자료는 약 한 달 보관)"
+        description: "최근 며칠을 다시 받을지 (기본 3 = 오늘부터 그제까지, 실시간 자료는 약 한 달 보관)"
         required: false
-        default: "2"
+        default: "3"
 
 permissions:
   contents: read
@@ -52,8 +52,9 @@ jobs:
           API_KEY: ${{ secrets.API_KEY }}
           TZ: Asia/Seoul  # '오늘'을 한국 날짜로 계산 (서버 기본은 UTC라 아침 7시 갱신이 전날로 잡힌다)
         run: |
-          # 실시간 낙찰가는 경매가 끝나면 바뀌지 않으므로 평소에는 오늘·어제만 다시 받는다
-          if [ -f data/prices.db ]; then DAYS="${{ github.event.inputs.days || '2' }}"; else DAYS=62; fi
+          # 실시간 낙찰가는 경매가 끝나면 바뀌지 않으므로 평소에는 최근 사흘만 다시 받는다
+          # (포털이 하루 이틀 멈췄다 살아나도 빠진 날이 저절로 채워지도록 사흘)
+          if [ -f data/prices.db ]; then DAYS="${{ github.event.inputs.days || '3' }}"; else DAYS=62; fi
           python collector.py --days "$DAYS" --no-excel --keep-days 70
 
       - name: 수집 DB 보관
