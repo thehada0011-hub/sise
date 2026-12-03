@@ -500,6 +500,12 @@ def main() -> None:
     for d in date_range(args):
         n = collect_date(conn, key, d, markets)
         log.info("== %s 저장 %d건", d, n)
+        ok = conn.execute("SELECT markets FROM collect_log WHERE trd_date = ?", (d,)).fetchone()
+        if not ok or not ok[0]:
+            # 포털이 고장 나 한 시장도 못 받은 날: 통합홈페이지에서 즐겨찾기 품목만이라도 받는다
+            import agromarket
+            log.warning("%s 공공데이터포털 응답 없음 -> 도매시장 통합홈페이지에서 즐겨찾기 품목 수집", d)
+            n = agromarket.collect_web(conn, d)
         if n and not args.no_excel:
             path = export_excel(conn, d)
             if path:
