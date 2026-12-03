@@ -147,6 +147,13 @@ def call_api(url: str, key: str, params: dict) -> dict:
         # 인증키 오류 등은 XML로 떨어지는 경우가 있다
         raise ApiError(f"JSON이 아닌 응답: {raw[:300]}")
 
+    # 공공데이터포털 게이트웨이 오류(서버 장애·인증 오류·호출 한도 초과)는 이 모양으로 온다.
+    # 빈 결과로 받아들이면 멀쩡한 데이터를 0건으로 덮어쓰므로 반드시 오류로 처리한다.
+    gateway = data.get("OpenAPI_ServiceResponse")
+    if gateway is not None:
+        msg = gateway.get("cmmMsgHeader") or {}
+        raise ApiError(f"공공데이터포털 오류 {msg.get('returnReasonCode')}: {msg.get('returnAuthMsg') or msg.get('errMsg')}")
+
     response = data.get("response", data)
     header = response.get("header", {})
     code = str(header.get("resultCode", ""))
@@ -362,15 +369,20 @@ def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dic
         except ApiError as e:
             log.error("%s %s(%s) 실패: %s", trd_date, name, code, e)
             continue
+        if not rows:
+            # 받은 게 없으면 이미 저장된 자료를 지우지 않는다 (일시 장애로 빈 응답이 와도 안전하게)
+            continue
         replace_rows(conn, trd_date, rows, market=code, src=src)
         ok_markets += 1
         total += len(rows)
         if rows:
             log.info("%s %s: %s %d건", trd_date, name or code, "실시간" if src else "정산", len(rows))
+    # 기록은 실제로 DB에 있는 건수로 남긴다 (이번에 못 받은 시장의 기존 자료도 포함)
     with conn:
+        stored = conn.execute("SELECT COUNT(*) FROM trades WHERE trd_clcln_ymd=?", (trd_date,)).fetchone()[0]
         conn.execute(
             "INSERT OR REPLACE INTO collect_log VALUES (?, ?, ?, ?)",
-            (trd_date, total, ok_markets, datetime.now().isoformat(timespec="seconds")),
+            (trd_date, stored, ok_markets, datetime.now().isoformat(timespec="seconds")),
         )
     return total
 

@@ -46,6 +46,7 @@ jobs:
       - name: 시세 수집
         env:
           API_KEY: ${{ secrets.API_KEY }}
+          TZ: Asia/Seoul  # '오늘'을 한국 날짜로 계산 (서버 기본은 UTC라 아침 7시 갱신이 전날로 잡힌다)
         run: |
           # 실시간 낙찰가는 경매가 끝나면 바뀌지 않으므로 평소에는 오늘·어제만 다시 받는다
           if [ -f data/prices.db ]; then DAYS="${{ github.event.inputs.days || '2' }}"; else DAYS=62; fi
@@ -59,6 +60,8 @@ jobs:
           key: db-${{ github.run_id }}
 
       - name: 화면 파일 만들기
+        env:
+          TZ: Asia/Seoul
         run: python export_static.py --out site
 
       - uses: actions/configure-pages@v5
