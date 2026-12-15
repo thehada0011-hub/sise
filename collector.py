@@ -513,8 +513,13 @@ def main() -> None:
     if args.keep_days:
         prune(conn, args.keep_days)
     conn.close()
-    if "agromarket" in sys.modules:
-        sys.modules["agromarket"].push_fallback()
+    if not os.environ.get("GITHUB_ACTIONS"):
+        # PC 수집이 끝나면 부모님 앱도 바로 다시 만든다.
+        # GitHub 예약 실행은 몇 시간씩 늦거나 빠지는 일이 잦아서, fallback 폴더에 표시 파일을 올려 갱신을 시작시킨다.
+        import agromarket
+        (agromarket.FALLBACK_DIR / "last_trigger.txt").write_text(
+            f"PC 수집 완료 {datetime.now():%Y-%m-%d %H:%M}\n", encoding="utf-8")
+        agromarket.push_fallback("PC 수집 완료 -> 부모님 앱 갱신")
 
 
 def prune(conn: sqlite3.Connection, keep_days: int) -> None:

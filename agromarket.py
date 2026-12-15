@@ -230,7 +230,7 @@ def collect_web(conn: sqlite3.Connection, trd_date: str) -> int:
     return lots_total
 
 
-def push_fallback() -> None:
+def push_fallback(message: str = "통합홈페이지 예비 자료 갱신") -> None:
     """PC에서: 새로 받은 fallback 파일을 GitHub에 올린다 (올라가면 클라우드가 부모님 앱을 다시 만든다)."""
     import os
     import subprocess
@@ -240,7 +240,7 @@ def push_fallback() -> None:
     git("add", "fallback")
     if not git("diff", "--cached", "--quiet", "--", "fallback").returncode:
         return  # 바뀐 게 없음
-    git("commit", "-m", "통합홈페이지 예비 자료 갱신", "--", "fallback")
+    git("commit", "-m", message, "--", "fallback")
     git("pull", "--rebase", "-q")
     r = git("push", "-q")
     if r.returncode:
