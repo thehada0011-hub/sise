@@ -49,6 +49,8 @@ jobs:
 
       - name: 시세 수집
         id: collect
+        # PC가 화면(site_pc)을 올린 push 때는 이미 최신이므로 느린 클라우드 수집을 건너뛰고 바로 배포한다
+        if: github.event_name != 'push'
         continue-on-error: true  # 클라우드 수집이 막혀도 PC가 올린 화면(site_pc)으로 배포한다
         env:
           API_KEY: ${{ secrets.API_KEY }}
