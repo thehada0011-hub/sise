@@ -230,17 +230,19 @@ def collect_web(conn: sqlite3.Connection, trd_date: str) -> int:
     return lots_total
 
 
-def push_fallback(message: str = "통합홈페이지 예비 자료 갱신") -> None:
-    """PC에서: 새로 받은 fallback 파일을 GitHub에 올린다 (올라가면 클라우드가 부모님 앱을 다시 만든다)."""
+def push_fallback(message: str = "통합홈페이지 예비 자료 갱신", paths: tuple = ("fallback",)) -> None:
+    """PC에서: 새로 받은 fallback 파일(과 PC가 만든 앱 화면 site_pc)을 GitHub에 올린다.
+    올라가면 클라우드가 부모님 앱을 다시 배포한다."""
     import os
     import subprocess
-    if os.environ.get("GITHUB_ACTIONS") or not FALLBACK_DIR.exists():
+    paths = [p for p in paths if (c.BASE_DIR / p).exists()]
+    if os.environ.get("GITHUB_ACTIONS") or not paths:
         return
     git = lambda *a: subprocess.run(["git", *a], cwd=c.BASE_DIR, capture_output=True, text=True, encoding="utf-8")
-    git("add", "fallback")
-    if not git("diff", "--cached", "--quiet", "--", "fallback").returncode:
+    git("add", "-A", "--", *paths)
+    if not git("diff", "--cached", "--quiet", "--", *paths).returncode:
         return  # 바뀐 게 없음
-    git("commit", "-m", message, "--", "fallback")
+    git("commit", "-m", message, "--", *paths)
     git("pull", "--rebase", "-q")
     r = git("push", "-q")
     if r.returncode:

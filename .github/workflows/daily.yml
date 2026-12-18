@@ -12,7 +12,7 @@ on:
   # 포털 장애 때 PC가 통합홈페이지에서 받아 올린 예비 자료가 들어오면 바로 다시 만든다
   push:
     branches: [main]
-    paths: ["fallback/**"]
+    paths: ["fallback/**", "site_pc/**"]
   workflow_dispatch:
     inputs:
       days:
@@ -48,6 +48,8 @@ jobs:
           restore-keys: db-
 
       - name: 시세 수집
+        id: collect
+        continue-on-error: true  # 클라우드 수집이 막혀도 PC가 올린 화면(site_pc)으로 배포한다
         env:
           API_KEY: ${{ secrets.API_KEY }}
           TZ: Asia/Seoul  # '오늘'을 한국 날짜로 계산 (서버 기본은 UTC라 아침 7시 갱신이 전날로 잡힌다)
@@ -55,7 +57,12 @@ jobs:
           # 실시간 낙찰가는 경매가 끝나면 바뀌지 않으므로 평소에는 최근 사흘만 다시 받는다
           # (포털이 하루 이틀 멈췄다 살아나도 빠진 날이 저절로 채워지도록 사흘)
           if [ -f data/prices.db ]; then DAYS="${{ github.event.inputs.days || '3' }}"; else DAYS=62; fi
-          python collector.py --days "$DAYS" --no-excel --keep-days 70
+          set -o pipefail
+          python collector.py --days "$DAYS" --no-excel --keep-days 70 2>&1 | tee collect_out.txt || {
+            # 실패 원인을 로그인 없이도 실행 요약(Annotations)에서 볼 수 있게 남긴다
+            tail -n 8 collect_out.txt | while IFS= read -r line; do echo "::error::${line}"; done
+            exit 1
+          }
 
       - name: 수집 DB 보관
         if: always() && hashFiles('data/prices.db') != ''
@@ -67,7 +74,14 @@ jobs:
       - name: 화면 파일 만들기
         env:
           TZ: Asia/Seoul
-        run: python export_static.py --out site
+        run: |
+          if [ "${{ steps.collect.outcome }}" = "success" ]; then python export_static.py --out site; fi
+          # PC가 올린 화면이 클라우드 것보다 최신이거나(같은 날짜면 PC 자료가 더 완전) 클라우드 수집이 실패했으면 PC 화면을 쓴다
+          date_of() { python -c "import json,sys;print(json.load(open(sys.argv[1],encoding='utf-8'))['date'])" "$1" 2>/dev/null || echo 0000-00-00; }
+          PC=$(date_of site_pc/data/simple.json); CLOUD=$(date_of site/data/simple.json)
+          echo "PC 화면 $PC / 클라우드 화면 $CLOUD"
+          if [ -d site_pc ] && [[ "$PC" > "$CLOUD" || "$PC" == "$CLOUD" ]]; then rm -rf site; cp -r site_pc site; echo "PC 화면으로 배포"; fi
+          test -f site/data/simple.json
 
       - uses: actions/configure-pages@v5
 
