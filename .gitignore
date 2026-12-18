@@ -8,3 +8,7 @@ logs/
 site/
 __pycache__/
 .playwright-mcp/
+
+# 안드로이드 앱(Capacitor): 설치 패키지와 빌드 결과물은 올리지 않는다
+app/node_modules/
+app/release/

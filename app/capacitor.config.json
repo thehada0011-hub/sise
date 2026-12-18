@@ -1,0 +1,12 @@
+{
+  "appId": "kr.oneulgongpan.app",
+  "appName": "오늘공판",
+  "webDir": "www",
+  "server": {
+    "url": "https://thehada0011-hub.github.io/sise/",
+    "errorPath": "index.html"
+  },
+  "android": {
+    "backgroundColor": "#0d5c36"
+  }
+}
