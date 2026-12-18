@@ -428,6 +428,21 @@ function chart(trend, localTrend, region) {
 const GRADE_ORDER = ["특", "상", "중", "하"];
 const gradeRank = (g) => { const i = GRADE_ORDER.indexOf(g); return i < 0 ? 99 : i; };
 const boxes = (n) => `${Math.round(n || 0).toLocaleString("ko-KR")}상자`;
+const share = (n, total) => total ? `${Math.round((n || 0) / total * 100)}%` : "";
+
+// 전국 등급별 평균가 (특·상·중·하). 등급은 다음 날 정산 자료에만 있어서 날짜가 다르면 알려 준다.
+function gradeSection(g, latest) {
+  if (!g || !g.list?.length) return "";
+  const list = [...g.list].sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
+  const total = list.reduce((s, x) => s + (x.boxes || 0), 0);
+  const when = g.date !== latest ? `${dayText(g.date)} 정산 기준 (오늘 경매는 등급이 다음 날 나와요)` : `${dayText(g.date)} 경매`;
+  return `<h3>등급별 평균가</h3>
+    <div class="panel">
+      <div class="gnote" style="border-top:0;margin-top:0;padding-top:0">전국 · ${when}</div>
+      ${list.map((x) => `<div class="g"><span class="gb">${esc(x.grade)}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
+      <div class="gnote">전체 ${boxes(total)} 거래 · 등급 옆 숫자는 거래 물량과 차지하는 비율이에요</div>
+    </div>`;
+}
 
 // 법인·공판장 카드를 눌렀을 때 펼쳐지는 상세: 가격 범위, 지난 경매 대비, 최근 경매 기록
 function corpDetail(c) {
@@ -464,7 +479,7 @@ function localSection(loc, r, region, nationalDate) {
         <div class="pr">${won(c.avg)}원</div>
       </div>
       ${grades.length ? `<div class="grades">${grades.map((g) => `
-        <div class="g"><span class="gb">${esc(g.grade)}</span><span class="gq">${boxes(g.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")}
+        <div class="g"><span class="gb">${esc(g.grade)}</span><span class="gq">${boxes(g.boxes)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")}
       </div>` : ""}
       <div class="copen">눌러서 자세히 보기 ▾</div>
       <div class="cdetail">${corpDetail(c)}</div>
@@ -520,6 +535,7 @@ async function viewItem(name, variety, unit) {
       </div>
       <button class="act share" id="shareBtn">${ICON.share}공유하기</button>
     </div>
+    ${gradeSection(r.grades, data.date)}
     <h3>최근 두 달 가격</h3>
     <div class="panel">${chart(r.trend, r.local?.trend, region)}</div>
     ${localSection(r.local, r, region, data.date)}

@@ -361,11 +361,17 @@ def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dic
     for code, name in markets.items():
         try:
             rows, src = aggregate_live(fetch_live(key, trd_date, code), trd_date), "live"
-            if not rows:
-                rows, src = fetch_all(
+            # 실시간 자료에는 등급(특·상·중·하)이 없다. 지난 날짜는 정산 자료(등급 있음)가 다 올라왔으면 그걸 쓴다.
+            # 정산은 다음 날부터 조금씩 올라오므로, 금액 합계가 실시간의 95% 이상일 때만 바꾼다.
+            if not rows or trd_date < date.today().isoformat():
+                settled = fetch_all(
                     SETTLEMENT_URL, key,
                     {"cond[trd_clcln_ymd::EQ]": trd_date, "cond[whsl_mrkt_cd::EQ]": code},
-                ), None
+                )
+                live_amt = sum(to_number(r.get("totprc")) or 0 for r in rows)
+                set_amt = sum(to_number(r.get("totprc")) or 0 for r in settled)
+                if settled and set_amt >= live_amt * 0.95:
+                    rows, src = settled, None
         except ApiError as e:
             log.error("%s %s(%s) 실패: %s", trd_date, name, code, e)
             continue

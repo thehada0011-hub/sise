@@ -1,4 +1,4 @@
-const CACHE = "sise-20261218103820";
+const CACHE = "sise-20261218104924";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "manifest.webmanifest", "icons/icon-192.png"])));
   self.skipWaiting();

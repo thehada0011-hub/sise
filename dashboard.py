@@ -236,10 +236,32 @@ def api_item(q: dict) -> dict:
             "trend": [{"date": p["date"], "avg": p["avg"]} for p in trend],
             "markets": [{k: m[k] for k in ("market", "corp", "avg", "low", "high")} for m in markets],
             "local": local_detail(key, latest),
+            "grades": national_grades(key, latest),
         })
     live = rows("SELECT MAX(src = 'live') AS l FROM trades WHERE trd_clcln_ymd = ? AND gds_mclsf_nm = ?",
                 (latest, name))[0]["l"]
     return {"name": name, "date": latest, "rows": out, "region": LOCAL_REGION["name"], "live": bool(live)}
+
+
+def national_grades(key: dict, latest: str) -> dict | None:
+    """전국 등급별(특·상·중·하) 평균가. 등급은 정산 자료에만 있어서, 등급이 있는 가장 최근 경매일(7일 안) 기준."""
+    cond = f"gds_mclsf_nm IS ? AND gds_sclsf_nm IS ? AND {UNIT} = ? AND grd_nm IS NOT NULL AND grd_nm <> '' AND totprc > 0 AND avgprc > 0"
+    base = (key["item"], key["variety"], key["unit"])
+    day = rows(
+        f"""SELECT MAX(trd_clcln_ymd) AS d FROM trades
+            WHERE {cond} AND trd_clcln_ymd BETWEEN date(?, '-7 day') AND ? AND src IS NULL""",
+        (*base, latest, latest),
+    )[0]["d"]
+    if not day:
+        return None
+    grades = rows(
+        f"""SELECT grd_nm AS grade, {WEIGHTED_AVG} AS avg, {LOW} AS low, MAX(hgprc) AS high,
+                   SUM(totprc / avgprc) AS boxes
+            FROM trades WHERE trd_clcln_ymd = ? AND {cond} AND src IS NULL
+            GROUP BY 1 HAVING avg IS NOT NULL ORDER BY avg DESC""",
+        (day, *base),
+    )
+    return {"date": day, "list": grades} if grades else None
 
 
 def local_detail(key: dict, latest: str) -> dict | None:
