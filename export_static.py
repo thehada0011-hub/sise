@@ -20,7 +20,7 @@ from pathlib import Path
 import dashboard
 
 BASE_DIR = Path(__file__).resolve().parent
-APP_NAME = "농산물 시세"
+APP_NAME = "오늘공판"
 GREEN = (0x0D, 0x5C, 0x36)  # 앱 강조색 --brand #0d5c36
 
 
@@ -123,13 +123,13 @@ self.addEventListener("fetch", (e) => {
 # 앱 스토어 등록에 필요한 개인정보처리방침 (앱 안 '앱 정보'에서도 연결)
 PRIVACY_HTML = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>개인정보처리방침 - 농산물 시세</title>
+<title>개인정보처리방침 - 오늘공판</title>
 <style>body{margin:0;background:#eef2ef;color:#121614;font:1.1rem/1.6 "Malgun Gothic",system-ui,sans-serif}
 main{max-width:640px;margin:0 auto;padding:24px 18px 48px}h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:28px}
 a{color:#0d5c36}</style></head>
 <body><main>
 <h1>개인정보처리방침</h1>
-<p>‘농산물 시세’ 앱(이하 “앱”)은 이용자의 개인정보를 수집하지 않습니다.</p>
+<p>‘오늘공판’ 앱(이하 “앱”)은 이용자의 개인정보를 수집하지 않습니다.</p>
 <h2>1. 수집하는 정보</h2>
 <p>앱은 회원가입이 없고, 이름·전화번호·위치 등 개인정보를 서버로 보내거나 저장하지 않습니다.</p>
 <h2>2. 휴대폰 안에만 저장되는 정보</h2>

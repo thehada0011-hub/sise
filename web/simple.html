@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d5c36" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f3d26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
-<title>농산물 시세</title>
+<title>오늘공판 - 전국 농산물 경매 시세</title>
 <!-- export:head -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d5c36'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -331,7 +331,7 @@
   <button class="back" id="backBtn" aria-label="처음 화면으로">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음
   </button>
-  <h1 id="title">농산물 시세</h1>
+  <h1 id="title">오늘공판</h1>
   <button class="size-btn" id="sizeBtn" aria-label="글씨 크기 바꾸기">가<small>글씨 크게</small></button>
 </div></div>
 <div class="wrap"><main id="view"><div class="loading">불러오는 중…</div></main></div>
@@ -360,7 +360,7 @@ const ICON = {
 async function shareItem(name, r, date) {
   const label = [name, hasVariety(r, name) ? r.variety : ""].filter(Boolean).join(" ");
   const local = (r.locals || []).filter((x) => x.loc).map((x) => `\n${x.name} 평균 ${won(x.loc.avg)}원`).join("");
-  const text = `[농산물 시세] ${label} ${r.unit}\n${dayText(date)} 전국 평균 ${won(r.avg)}원${local}`;
+  const text = `[오늘공판] ${label} ${r.unit}\n${dayText(date)} 전국 평균 ${won(r.avg)}원${local}`;
   const url = location.href;
   try {
     if (navigator.share) { await navigator.share({ title: `${label} 시세`, text, url }); return; }
@@ -568,7 +568,7 @@ window.addEventListener("hashchange", route);
 /* ---------------- 첫 화면 ---------------- */
 // 첫 화면: 위에는 즐겨찾기 품목 시세를 바로 나열하고, 아래 초록 판에 말로 찾기·글자로 찾기
 async function viewHome() {
-  $("title").textContent = "농산물 시세";
+  $("title").textContent = "오늘공판";
   const favs = getFavs();
   const actions = `<div class="home-actions">
       ${speechSupported
