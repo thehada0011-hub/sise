@@ -281,9 +281,21 @@ def local_detail(key: dict, latest: str) -> dict | None:
             GROUP BY 1, 2, 3 ORDER BY avg DESC""",
         (day, *base),
     )
+    # 법인·공판장을 눌렀을 때 보여줄 최근 경매 기록 (최근 30일, 법인별 날짜별 평균가·물량)
+    history = rows(
+        f"""SELECT whsl_mrkt_nm AS market, corp_nm AS corp, trd_clcln_ymd AS date,
+                   {WEIGHTED_AVG} AS avg, {LOW} AS low, MAX(hgprc) AS high, {boxes} AS boxes
+            FROM trades WHERE trd_clcln_ymd BETWEEN date(?, '-30 day') AND ? AND {cond}
+              AND trd_clcln_ymd IN ({TRADING_DAYS})
+            GROUP BY 1, 2, 3 ORDER BY date DESC""",
+        (day, day, *base),
+    )
     for c in corps:
         c["grades"] = [{k: g[k] for k in ("grade", "avg", "low", "high", "boxes")}
                        for g in grades if g["market"] == c["market"] and g["corp"] == c["corp"]]
+        mine = [h for h in history if h["market"] == c["market"] and h["corp"] == c["corp"] and h["avg"]]
+        c["history"] = [{k: h[k] for k in ("date", "avg", "low", "high", "boxes")} for h in mine[:10]]
+        c["prev_avg"] = mine[1]["avg"] if len(mine) > 1 and mine[0]["date"] == day else None
     trend = api_trend({**key, "region": LOCAL_REGION["code"], "to": latest, "days": 60})
     return {
         "region": LOCAL_REGION["name"], "date": day, "prev_avg": prev, **total,

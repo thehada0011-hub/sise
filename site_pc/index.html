@@ -116,7 +116,21 @@
   .cmp { font-size: 1.2rem; font-weight: 800; margin-top: 8px; }
   .cmp.up { color: var(--up); } .cmp.down { color: var(--down); }
   .more { font-size: 1.15rem; font-weight: 700; color: var(--ink2); margin: 16px 4px 0; }
-  .corp { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px 6px; margin-top: 10px; }
+  .corp { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px 6px; margin-top: 10px; }
+  .corp[aria-expanded="true"] { border-color: var(--local-dark); }
+  .copen { font-size: 1.05rem; font-weight: 700; color: var(--local-dark); text-align: center; padding: 8px 0 6px; }
+  .corp[aria-expanded="true"] .copen { display: none; }
+  .cdetail { display: none; border-top: 1px solid var(--line); margin-top: 8px; padding: 8px 0 6px; }
+  .corp[aria-expanded="true"] .cdetail { display: block; }
+  .dline { display: flex; justify-content: space-between; gap: 8px; font-size: 1.15rem; padding: 4px 0; }
+  .dline span { color: var(--ink2); }
+  .hdead { font-size: 1.1rem; font-weight: 800; margin: 10px 0 2px; }
+  .h { display: grid; grid-template-columns: 3.2rem 1fr auto 5.2rem; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 1.1rem; }
+  .h:last-child { border-bottom: 0; }
+  .h b { font-variant-numeric: tabular-nums; }
+  .hd { text-align: right; font-size: 0.95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hd.up { color: var(--up); } .hd.down { color: var(--down); } .hd.flat { color: var(--ink2); }
   .ctop { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .ctop .nm { font-size: 1.25rem; font-weight: 800; }
   .ctop .nm small { display: block; font-size: 1rem; font-weight: 500; color: var(--ink2); }
@@ -415,6 +429,24 @@ const GRADE_ORDER = ["특", "상", "중", "하"];
 const gradeRank = (g) => { const i = GRADE_ORDER.indexOf(g); return i < 0 ? 99 : i; };
 const boxes = (n) => `${Math.round(n || 0).toLocaleString("ko-KR")}상자`;
 
+// 법인·공판장 카드를 눌렀을 때 펼쳐지는 상세: 가격 범위, 지난 경매 대비, 최근 경매 기록
+function corpDetail(c) {
+  const ch = changeInfo(c.avg, c.prev_avg);
+  const hist = c.history || [];
+  const rowsHtml = hist.map((h, i) => {
+    const before = hist[i + 1];
+    const d = before ? round100(h.avg - before.avg) : 0;
+    const mark = !before || d === 0 ? `<span class="hd flat">-</span>`
+      : d > 0 ? `<span class="hd up">▲${won(d)}</span>` : `<span class="hd down">▼${won(-d)}</span>`;
+    return `<div class="h"><span>${shortDay(h.date)}</span><span class="gq">${boxes(h.boxes)}</span><b>${won(h.avg)}원</b>${mark}</div>`;
+  }).join("");
+  return `
+    <div class="dline"><span>싼 것 ~ 비싼 것</span><b>${won(c.low)} ~ ${won(c.high)}원</b></div>
+    <div class="dline"><span>거래 물량</span><b>${boxes(c.boxes)}</b></div>
+    <div class="chg ${ch.cls}" style="font-size:1.15rem;margin:6px 0 4px">${ch.text}</div>
+    ${hist.length > 1 ? `<div class="hdead">최근 경매 기록</div>${rowsHtml}` : `<div class="gnote">최근 한 달 동안 다른 경매 기록이 없어요.</div>`}`;
+}
+
 function localSection(loc, r, region, nationalDate) {
   if (!loc) return `<h3>${esc(region)} 시세</h3>
     <div class="panel"><div class="chart-note">최근 한 달 동안 ${esc(region)} 도매시장 거래가 없어요.</div></div>`;
@@ -426,7 +458,7 @@ function localSection(loc, r, region, nationalDate) {
     // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 등급 칸 대신 안내만 보여준다
     const grades = c.grades.filter((g) => g.grade !== "-")
       .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
-    return `<div class="corp">
+    return `<button class="corp" type="button" aria-expanded="false">
       <div class="ctop">
         <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
         <div class="pr">${won(c.avg)}원</div>
@@ -434,7 +466,9 @@ function localSection(loc, r, region, nationalDate) {
       ${grades.length ? `<div class="grades">${grades.map((g) => `
         <div class="g"><span class="gb">${esc(g.grade)}</span><span class="gq">${boxes(g.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")}
       </div>` : ""}
-    </div>`;
+      <div class="copen">눌러서 자세히 보기 ▾</div>
+      <div class="cdetail">${corpDetail(c)}</div>
+    </button>`;
   }).join("");
   return `<h3>${esc(region)} 시세 상세</h3>
     <div class="panel">
@@ -550,6 +584,9 @@ function viewSearch() {
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-go]");
   if (g) go(g.dataset.go);
+  // 법인·공판장 카드: 누르면 상세가 펼쳐지고 다시 누르면 접힌다
+  const corp = e.target.closest(".corp");
+  if (corp) corp.setAttribute("aria-expanded", corp.getAttribute("aria-expanded") === "true" ? "false" : "true");
 });
 
 /* ---------------- 말로 물어보기 ---------------- */
