@@ -123,8 +123,16 @@ def call_api(url: str, key: str, params: dict) -> dict:
     last_err: Exception | None = None
     for attempt in range(1, RETRIES + 1):
         try:
+            # timeout은 한 번 읽을 때마다 걸려서, 서버가 조금씩 흘려 보내면 수십 분을 기다리게 된다
+            # (12/18 아침 한 요청이 28분 멈춤). 요청 하나 전체에도 상한을 둔다.
+            deadline = time.monotonic() + REQUEST_TIMEOUT * 3
+            chunks = []
             with urllib.request.urlopen(full_url, timeout=REQUEST_TIMEOUT) as resp:
-                raw = resp.read().decode("utf-8")
+                while chunk := resp.read(65536):
+                    chunks.append(chunk)
+                    if time.monotonic() > deadline:
+                        raise TimeoutError("응답이 너무 느림")
+            raw = b"".join(chunks).decode("utf-8")
             break
         except urllib.error.HTTPError as e:
             # 4xx(잘못된 요청·인증 오류)는 다시 보내도 같으므로 바로 알린다
@@ -252,15 +260,61 @@ def open_db() -> sqlite3.Connection:
         "CREATE TABLE IF NOT EXISTS collect_log ("
         "trd_date TEXT PRIMARY KEY, rows INTEGER, markets INTEGER, collected_at TEXT)"
     )
+    # 낙찰 한 건씩 (실시간 경매 자료 그대로): 누가 어디서 몇 상자를 냈고 얼마에 팔렸는지. 최근 LOTS_KEEP_DAYS일만 둔다.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS lots (trd_clcln_ymd TEXT, whsl_mrkt_cd TEXT, whsl_mrkt_nm TEXT, corp_nm TEXT,"
+        " gds_mclsf_nm TEXT, gds_sclsf_nm TEXT, unit_qty REAL, unit_nm TEXT, plor_nm TEXT, spm_no TEXT,"
+        " scsbd_dt TEXT, qty REAL, prc REAL)"
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS ix_lots ON lots(whsl_mrkt_cd, trd_clcln_ymd)")
     # src: NULL = 정산 자료, 'live' = 정산 전 실시간 경매 낙찰가를 모은 임시 자료
-    if "src" not in [r[1] for r in conn.execute("PRAGMA table_info(trades)")]:
+    cols_now = [r[1] for r in conn.execute("PRAGMA table_info(trades)")]
+    if "src" not in cols_now:
         conn.execute("ALTER TABLE trades ADD COLUMN src TEXT")
+    # bad: 1 = 같은 날 같은 품목 가격과 너무 동떨어진 거래 (입력 실수로 보고 평균·최저가 계산에서 뺀다)
+    if "bad" not in cols_now:
+        conn.execute("ALTER TABLE trades ADD COLUMN bad INTEGER")
+        for (d,) in conn.execute("SELECT DISTINCT trd_clcln_ymd FROM trades").fetchall():
+            flag_outliers(conn, d)
     # 이미 저장된 자료의 품종 이름도 합친다 (VARIETY_ALIAS 참고)
     with conn:
         for (item, old), new in VARIETY_ALIAS.items():
             conn.execute("UPDATE trades SET gds_sclsf_nm = ? WHERE gds_mclsf_nm = ? AND gds_sclsf_nm = ?",
                          (new, item, old))
     return conn
+
+
+# 같은 날 같은 품목·품종·단위의 중간 가격보다 이 배수 이상 비싸거나 싸면 이상한 거래로 본다
+# (예: 다른 시장은 kg당 2,000원대인데 한 시장만 23원 → 단위·금액 입력 실수)
+OUTLIER_FACTOR = 5
+
+
+def flag_outliers(conn: sqlite3.Connection, trd_date: str) -> int:
+    """그날 거래 중 동떨어진 가격을 bad=1로 표시한다. 거래가 3건 이상인 품목만 본다."""
+    rows = conn.execute(
+        """SELECT rowid, gds_mclsf_nm, gds_sclsf_nm, unit_qty, unit_nm, avgprc, totprc FROM trades
+           WHERE trd_clcln_ymd = ? AND totprc > 0 AND avgprc > 0""", (trd_date,)).fetchall()
+    groups: dict[tuple, list] = {}
+    for r in rows:
+        groups.setdefault(r[1:5], []).append(r)
+    bad = []
+    for lst in groups.values():
+        if len(lst) < 3:
+            continue
+        # 거래 상자 수(총금액/평균가)로 가중한 중간 가격
+        lst.sort(key=lambda r: r[5])
+        half = sum(r[6] / r[5] for r in lst) / 2
+        acc, median = 0.0, lst[-1][5]
+        for r in lst:
+            acc += r[6] / r[5]
+            if acc >= half:
+                median = r[5]
+                break
+        bad += [(r[0],) for r in lst if r[5] > median * OUTLIER_FACTOR or r[5] < median / OUTLIER_FACTOR]
+    with conn:
+        conn.execute("UPDATE trades SET bad = NULL WHERE trd_clcln_ymd = ? AND bad IS NOT NULL", (trd_date,))
+        conn.executemany("UPDATE trades SET bad = 1 WHERE rowid = ?", bad)
+    return len(bad)
 
 
 def to_number(v):
@@ -328,6 +382,29 @@ def fetch_live(key: str, trd_date: str, market: str) -> list[dict]:
     )
 
 
+LOTS_KEEP_DAYS = 14
+
+
+def save_lots(conn: sqlite3.Connection, trd_date: str, market: str, items: list[dict]) -> None:
+    """실시간 낙찰을 한 건씩 저장한다 (앱에서 법인별 '낙찰 내역': 산지·출하번호·상자 수·낙찰가)."""
+    recs = []
+    for it in items:
+        price, qty = to_number(it.get("scsbd_prc")), to_number(it.get("qty"))
+        if not price or not qty or price <= 0 or qty <= 0:
+            continue
+        recs.append((trd_date, market, it.get("whsl_mrkt_nm"), it.get("corp_nm"), it.get("gds_mclsf_nm"),
+                     it.get("gds_sclsf_nm"), to_number(it.get("unit_qty")), it.get("unit_nm"),
+                     " ".join(str(it.get("plor_nm") or "").split()), it.get("spm_no"),
+                     it.get("scsbd_dt"), qty, price))
+    if not recs:  # 빈 응답이면 이미 저장된 것을 지우지 않는다
+        return
+    cutoff = (date.today() - timedelta(days=LOTS_KEEP_DAYS)).isoformat()
+    with conn:
+        conn.execute("DELETE FROM lots WHERE trd_clcln_ymd=? AND whsl_mrkt_cd=?", (trd_date, market))
+        conn.executemany(f"INSERT INTO lots VALUES ({','.join('?' * 13)})", recs)
+        conn.execute("DELETE FROM lots WHERE trd_clcln_ymd < ?", (cutoff,))
+
+
 def aggregate_live(items: list[dict], trd_date: str) -> list[dict]:
     """낙찰 한 건씩인 실시간 자료를 정산 자료와 같은 모양(법인·품목·단위별 합계)으로 묶는다. 등급 정보는 없다."""
     groups: dict[tuple, dict] = {}
@@ -360,7 +437,8 @@ def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dic
     ok_markets = 0
     for code, name in markets.items():
         try:
-            rows, src = aggregate_live(fetch_live(key, trd_date, code), trd_date), "live"
+            live_items = fetch_live(key, trd_date, code)
+            rows, src = aggregate_live(live_items, trd_date), "live"
             # 실시간 자료에는 등급(특·상·중·하)이 없다. 지난 날짜는 정산 자료(등급 있음)가 다 올라왔으면 그걸 쓴다.
             # 정산은 다음 날부터 조금씩 올라오므로, 금액 합계가 실시간의 95% 이상일 때만 바꾼다.
             if not rows or trd_date < date.today().isoformat():
@@ -379,6 +457,8 @@ def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dic
             # 받은 게 없으면 이미 저장된 자료를 지우지 않는다 (일시 장애로 빈 응답이 와도 안전하게)
             continue
         replace_rows(conn, trd_date, rows, market=code, src=src)
+        # 낙찰 내역은 카드 숫자(trades)가 바뀐 뒤에만 저장한다: 중간에 실패하면 둘 다 옛것으로 남아 서로 어긋나지 않게
+        save_lots(conn, trd_date, code, live_items)
         ok_markets += 1
         total += len(rows)
         if rows:
@@ -417,7 +497,7 @@ def export_excel(conn: sqlite3.Connection, trd_date: str) -> Path | None:
                SUM(totprc) / NULLIF(SUM(totprc / avgprc), 0)
         FROM trades
         -- 금액·평균가 0 이하는 정정·취소분이라 요약에서 뺀다 (전체 경락가 시트에는 그대로 둔다)
-        WHERE trd_clcln_ymd=? AND totprc > 0 AND avgprc > 0
+        WHERE trd_clcln_ymd=? AND totprc > 0 AND avgprc > 0 AND bad IS NULL
         GROUP BY 1, 2, 3, 4
         ORDER BY SUM(totprc) DESC
         """,
@@ -512,6 +592,7 @@ def main() -> None:
             import agromarket
             log.warning("%s 공공데이터포털 응답 없음 -> 도매시장 통합홈페이지에서 즐겨찾기 품목 수집", d)
             n = agromarket.collect_web(conn, d)
+        flag_outliers(conn, d)
         if n and not args.no_excel:
             path = export_excel(conn, d)
             if path:

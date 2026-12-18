@@ -49,8 +49,8 @@ jobs:
 
       - name: 시세 수집
         id: collect
-        # PC가 화면(site_pc)을 올린 push 때는 이미 최신이므로 느린 클라우드 수집을 건너뛰고 바로 배포한다
-        if: github.event_name != 'push'
+        # PC가 올리는 site_pc에는 시세 자료(data/)가 .gitignore로 빠져 있어 그것만으로는 배포할 수 없다.
+        # 그래서 PC push 때도 클라우드가 직접 수집해(예비 자료 fallback 포함) 화면을 만든다.
         continue-on-error: true  # 클라우드 수집이 막혀도 PC가 올린 화면(site_pc)으로 배포한다
         env:
           API_KEY: ${{ secrets.API_KEY }}

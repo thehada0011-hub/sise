@@ -3,20 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f5e2c">
+<meta name="theme-color" content="#0d5c36" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f3d26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <title>농산물 시세</title>
 <!-- export:head -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5e2c'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d5c36'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   /* 70~80대 기준: 큰 글씨, 강한 대비, 손가락보다 큰 버튼, 색에만 의존하지 않는 표현 */
   :root {
-    color-scheme: light;
-    --bg: #f4f1ea; --card: #ffffff; --ink: #111111; --ink2: #3b3b3b; --line: #d8d2c4;
-    --green: #1f5e2c; --green-dark: #164722; --green-soft: #e7f1e9;
-    --up: #c62828; --up-bg: #fdecea; --down: #1251a3; --down-bg: #e8f0fb; --flat-bg: #efefef;
-    --star: #b7860b; --star-bg: #fff4d6;
-    --local: #d2691e; --local-dark: #9a4a0e;  /* 지역(광주) 표시 색: 그래프 선·지역 평균 */
+    color-scheme: light dark;
+    /* 바탕: 차가운 회녹색 중립 (따뜻한 종이색 대신) */
+    --bg: #eef2ef; --card: #fbfcfb; --ink: #121614; --ink2: #3a433e; --line: #cfd8d2;
+    /* 강조색은 초록 하나: --brand는 위·아래 띠 바탕, --green은 글자·선 */
+    --brand: #0d5c36; --on-brand: #ffffff; --green: #0d5c36; --green-soft: #e1efe6;
+    /* 전광판(가격 칸): 짙은 판 위 밝은 숫자 */
+    --board: #10281b; --on-board: #f3f7f4; --on-board2: #b9c9bf;
+    --up: #c62828; --up-bg: #fdecea; --down: #1251a3; --down-bg: #e8f0fb; --flat-bg: #e7ebe8;
+    --star: #8a6400; --star-bg: #fff4d6;
+    --warn-bg: #fff6dc; --warn-line: #d9b74f;
+    --local: #d2691e; --local-dark: #0d5c36;  /* 지역 칸 글자·선택 표시도 같은 초록 (강조색 하나) */
+    --shadow: rgba(16, 40, 27, .14);
+    /* 모서리: 카드 16 · 단추와 표 칸 12 · 작은 칩은 끝까지 둥글게 */
+    --r: 16px; --rc: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1210; --card: #161c19; --ink: #edf2ee; --ink2: #b8c3bc; --line: #2b3530;
+      --brand: #0f3d26; --on-brand: #f3f7f4; --green: #5cc98f; --green-soft: #173325;
+      --board: #0b1f14; --on-board: #f3f7f4; --on-board2: #b9c9bf;
+      --up: #ff8a80; --up-bg: #3a1a18; --down: #8ab4ff; --down-bg: #15243d; --flat-bg: #232b27;
+      --star: #f2c14e; --star-bg: #3a2f10;
+      --warn-bg: #2e2610; --warn-line: #7a6220;
+      --local-dark: #5cc98f;
+      --shadow: rgba(0, 0, 0, .4);
+    }
   }
   html { font-size: 100%; -webkit-text-size-adjust: 100%; }
   html[data-size="1"] { font-size: 115%; }
@@ -27,46 +48,59 @@
   button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
   svg { display: block; }
+  button { transition: transform .12s ease-out; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } .pulse { animation: none !important; } }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 
   /* 위쪽 줄 */
-  .topbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 2px solid var(--line); }
+  .topbar { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--on-brand); box-shadow: 0 2px 10px var(--shadow); }
   .topbar .in { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
     padding: calc(10px + env(safe-area-inset-top)) 16px 10px; min-height: 4.5rem; }
   .topbar h1 { flex: 1; font-size: 1.6rem; margin: 0; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .back { flex: none; display: none; align-items: center; gap: 4px; min-height: 3.5rem; padding: 0 14px 0 8px;
-    border: 2px solid var(--ink); border-radius: 14px; background: var(--card); font-weight: 800; font-size: 1.15rem; }
+    border: 2px solid rgba(255,255,255,.6); border-radius: var(--rc); background: transparent; color: var(--on-brand); font-weight: 800; font-size: 1.15rem; }
   .back svg { width: 1.4em; height: 1.4em; }
   body.sub .back { display: inline-flex; }
-  .size-btn { flex: none; min-width: 3.5rem; min-height: 3.5rem; border: 2px solid var(--ink); border-radius: 14px;
-    background: var(--card); font-weight: 800; font-size: 1.1rem; line-height: 1.1; padding: 4px 8px; }
-  .size-btn small { display: block; font-size: 0.7rem; font-weight: 600; }
+  .size-btn { flex: none; min-width: 3.5rem; min-height: 3.5rem; border: 2px solid rgba(255,255,255,.6); border-radius: var(--rc);
+    background: transparent; color: var(--on-brand); font-weight: 800; font-size: 1.1rem; line-height: 1.1; padding: 4px 8px; }
+  .size-btn small { display: block; font-size: 0.875rem; white-space: nowrap; font-weight: 600; }
 
-  /* 첫 화면: 물어보기 버튼이 화면 대부분을 차지 */
-  /* 첫 화면 전체가 하나의 초록 판: 가운데 물어보기, 아래 즐겨찾기·글자로 찾기 */
-  .home { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 4.5rem - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);
-    margin: 14px 0 calc(-14px + env(safe-area-inset-bottom)); padding: 18px 14px 14px;
-    background: var(--green); color: #fff; border-radius: 28px; box-shadow: 0 8px 22px rgba(31,94,44,.35); }
-  .home .date { font-size: 1.15rem; text-align: center; opacity: .95; }
-  .bigmic { flex: 1; min-height: 16rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    border: 0; border-radius: 22px; background: transparent; color: #fff; padding: 12px; }
-  .bigmic:active { background: rgba(0,0,0,.12); }
-  .bigmic .circle { width: 9rem; height: 9rem; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; }
-  .bigmic .circle svg { width: 5rem; height: 5rem; }
-  .bigmic b { font-size: 2.1rem; letter-spacing: -0.02em; }
-  .bigmic span { font-size: 1.25rem; opacity: .92; }
   .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   /* 새 첫 화면: 날짜 → 즐겨찾기 카드 → 아래에 붙은 초록 검색 판 */
   .home-date { font-size: 1.2rem; font-weight: 700; color: var(--green); text-align: center; padding: 14px 0 10px; }
   .home-favs { padding-bottom: 12px; }
-  .home-bar { position: sticky; bottom: 0; margin: 0 -4px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
-    background: var(--green); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 18px rgba(31,94,44,.25); }
+  /* 첫 화면은 늘 화면 한 장 높이: 즐겨찾기가 적어도 검색 판은 맨 아래에 (위쪽 줄 높이·아래 여백 24px을 뺀 높이) */
+  .homewrap { display: flex; flex-direction: column;
+    min-height: calc(100vh - max(4.5rem, 3.5rem + 20px) - env(safe-area-inset-top) - 24px - env(safe-area-inset-bottom));  /* 옛 안드로이드용 */
+    min-height: calc(100dvh - max(4.5rem, 3.5rem + 20px) - env(safe-area-inset-top) - 24px - env(safe-area-inset-bottom)); }
+  .homewrap .home-favs { flex: 1; }
+  .poph { margin: 4px 2px 10px; }
+  /* 요즘 시세 흐름 */
+  .mood { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 12px 14px 10px; margin-bottom: 12px; }
+  .mhead { font-size: 1rem; font-weight: 700; color: var(--ink2); }
+  .mword { font-size: 1.35rem; font-weight: 900; margin-top: 2px; }
+  .mword.up { color: var(--up); } .mword.down { color: var(--down); } .mword.flat { color: var(--ink); }
+  .msub { font-size: 0.95rem; color: var(--ink2); margin-top: 2px; }
+  .mline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  .mline > span { font-size: 0.95rem; font-weight: 700; color: var(--ink2); min-width: 4.2em; }
+  .mchip { min-height: 2.5rem; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--line); background: var(--bg);
+    font-size: 1rem; font-weight: 700; color: var(--ink); }
+  .mchip b { font-variant-numeric: tabular-nums; }
+  .mchip.up b { color: var(--up); } .mchip.down b { color: var(--down); }
+  .rtag { font-size: 0.875rem; font-weight: 800; margin-top: 3px; padding: 1px 6px; border-radius: 6px; display: inline-block; }
+  .rtag.hi { color: var(--up); background: var(--up-bg); } .rtag.lo { color: var(--down); background: var(--down-bg); }
+  .popnote { font-size: 1.05rem; color: var(--ink2); text-align: center; padding: 12px 8px 0; }
+  /* 검색 판: 네 모서리 모두 둥근 독립 판. 내용이 짧으면 즐겨찾기 아래, 길면 화면 바닥에서 살짝 띄워 붙는다 */
+  .home-bar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 4px 0 0; padding: 12px;
+    background: var(--brand); border-radius: var(--r); box-shadow: 0 6px 20px var(--shadow); }
   .home-bar .tile { min-height: 6.5rem; }
   /* 초록 판과 같은 계열: 마이크 원처럼 밝은 반투명 초록 + 흰 글씨 */
   .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 7rem;
-    border: 2px solid rgba(255,255,255,.45); border-radius: 20px; background: rgba(255,255,255,.16); color: #fff;
+    border: 2px solid rgba(255,255,255,.45); border-radius: var(--r); background: rgba(255,255,255,.14); color: var(--on-brand);
     font-size: 1.35rem; font-weight: 800; }
   .tile:active { background: rgba(255,255,255,.28); }
-  .tile svg { width: 2.4rem; height: 2.4rem; color: #fff; }
+  .tile svg { width: 2.4rem; height: 2.4rem; color: var(--on-brand); }
   .tile.fav svg { color: #ffd54f; }
   .tile small { font-size: 1rem; font-weight: 600; color: rgba(255,255,255,.9); }
 
@@ -75,30 +109,43 @@
   .item-head .name { font-size: 2.1rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; }
   .item-head .name span { font-size: 1.5rem; font-weight: 700; color: var(--ink2); margin-left: 6px; }
   .item-head .meta { font-size: 1.1rem; color: var(--ink2); margin-top: 4px; }
-  .pricebox { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 16px 18px; margin-top: 10px; }
+  .pricebox { background: var(--board); color: var(--on-board); border-radius: var(--r); padding: 16px 18px 18px; margin-top: 10px; box-shadow: 0 6px 18px var(--shadow);
+    --ink: var(--on-board); --ink2: var(--on-board2); --line: rgba(255,255,255,.16); --card: transparent;
+    --up: #ff8a80; --up-bg: rgba(255,138,128,.16); --down: #8ab4ff; --down-bg: rgba(138,180,255,.16); --flat-bg: rgba(255,255,255,.1);
+    --star: #f2c14e; --star-bg: rgba(242,193,78,.16); --local-dark: #ffd28a; }
   .price { font-size: 3.4rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .price small { font-size: 1.6rem; font-weight: 700; margin-left: 4px; }
-  .chg { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700; border-radius: 12px; padding: 6px 12px; margin-top: 8px; }
+  .chg { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700; border-radius: var(--rc); padding: 6px 12px; margin-top: 8px; }
   .chg.up { color: var(--up); background: var(--up-bg); }
   .chg.down { color: var(--down); background: var(--down-bg); }
   .chg.flat { color: var(--ink2); background: var(--flat-bg); }
   .range { font-size: 1.1rem; color: var(--ink2); margin-top: 10px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-  .act { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 4rem; border-radius: 16px;
+  .act { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 4rem; border-radius: var(--rc);
     border: 2px solid var(--green); background: var(--card); color: var(--green); font-size: 1.2rem; font-weight: 800; padding: 6px; }
   .act svg { width: 1.5em; height: 1.5em; flex: none; }
   .act.star { border-color: var(--star); color: var(--star); }
   .act.star.on { background: var(--star-bg); }
-  .act.share { width: 100%; margin-top: 10px; border-color: var(--ink); color: var(--ink); }
+  .act.share { border-color: var(--ink); color: var(--ink); }
+  /* 품목 화면 맨 위 작은 단추 줄: 즐겨찾기 · 공유 */
+  .minis { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 4px; }
+  .minis .act { min-height: 3rem; padding: 4px 12px; font-size: 1rem; border-radius: 999px; gap: 5px; }
+  .minis .act svg { width: 1.2em; height: 1.2em; }
+  /* 가격 칸 아래 고른 지역 평균 */
+  .plocal { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+  .plocal div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 4px 0; font-size: 1.15rem; }
+  .plocal b { font-size: 1.35rem; color: var(--local-dark); font-variant-numeric: tabular-nums; }
+  .plocal small { font-size: 0.95rem; font-weight: 700; color: var(--ink2); }
+  .plocal small.up { color: var(--up); } .plocal small.down { color: var(--down); }
 
   h3 { font-size: 1.35rem; margin: 26px 2px 10px; }
-  .panel { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 14px 16px; }
+  .panel { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
   .chart-note { font-size: 1.1rem; color: var(--ink2); margin-bottom: 6px; }
   .chart-note b { color: var(--ink); }
   .chart-sum { font-size: 1.15rem; font-weight: 700; margin-top: 8px; }
 
   .rowbtn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 4rem;
-    background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; text-align: left; font-size: 1.2rem; }
+    background: var(--card); border: 2px solid var(--line); border-radius: var(--rc); padding: 10px 14px; margin-bottom: 8px; text-align: left; font-size: 1.2rem; }
   .rowbtn b { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rowbtn .sub { display: block; font-size: 1rem; color: var(--ink2); }
 
@@ -110,7 +157,7 @@
   .mkt .tag { font-size: 0.9rem; font-weight: 700; border-radius: 8px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
   .tag.hi { background: var(--up-bg); color: var(--up); }
   .tag.lo { background: var(--down-bg); color: var(--down); }
-  .more-btn { width: 100%; min-height: 3.5rem; margin-top: 8px; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); font-weight: 800; }
+  .more-btn { width: 100%; min-height: 3.5rem; margin-top: 8px; border: 2px solid var(--ink); border-radius: var(--rc); background: var(--card); font-weight: 800; }
 
   /* 그래프 범례 · 지역(광주) 상세 */
   .legend { display: flex; gap: 16px; font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
@@ -122,7 +169,7 @@
   .cmp.up { color: var(--up); } .cmp.down { color: var(--down); }
   .more { font-size: 1.15rem; font-weight: 700; color: var(--ink2); margin: 16px 4px 0; }
   .corp { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
-    background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px 6px; margin-top: 10px; }
+    background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 14px 16px 6px; margin-top: 10px; }
   .corp[aria-expanded="true"] { border-color: var(--local-dark); }
   .copen { font-size: 1.05rem; font-weight: 700; color: var(--local-dark); text-align: center; padding: 8px 0 6px; }
   .corp[aria-expanded="true"] .copen { display: none; }
@@ -140,31 +187,124 @@
   .ctop .nm { font-size: 1.25rem; font-weight: 800; }
   .ctop .nm small { display: block; font-size: 1rem; font-weight: 500; color: var(--ink2); }
   .ctop .pr { font-size: 1.5rem; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .badge { display: inline-block; font-size: 0.85rem; font-weight: 800; color: var(--green); background: var(--green-soft); border-radius: 8px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  .ctop .pr small { display: block; text-align: right; font-size: 0.875rem; font-weight: 700; color: var(--ink2); line-height: 1.2; }
+  .badge { display: inline-block; font-size: 0.9rem; font-weight: 800; color: var(--green); background: var(--green-soft); border-radius: 8px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
   .grades { margin-top: 10px; border-top: 1px solid var(--line); }
   .g { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 1.15rem; }
   .g:last-child { border-bottom: 0; }
-  .gb { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; background: var(--flat-bg); font-weight: 800; }
+  .gb { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: var(--rc); background: var(--flat-bg); font-weight: 800; }
   .gq { color: var(--ink2); font-size: 1.05rem; }
   .g b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
   .flocal { font-size: 1.15rem; color: var(--local-dark); margin-top: 8px; }
-  .badge.live { color: var(--local-dark); background: #fdeedd; }
-  .livenote { font-size: 1.05rem; color: var(--local-dark); background: #fdf3e7; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; }
+  .badge.live { color: var(--local-dark); background: var(--green-soft); }
+  .livenote { font-size: 1.05rem; color: var(--local-dark); background: var(--green-soft); border-radius: var(--rc); padding: 8px 12px; margin-bottom: 10px; }
   .gnote { font-size: 1.05rem; color: var(--ink2); padding: 10px 0 8px; border-top: 1px solid var(--line); margin-top: 10px; }
 
   /* 즐겨찾기 카드 */
-  .fcard { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 22px;
+  .fcard { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: var(--r);
     padding: 16px 18px; margin-bottom: 12px; }
   .fcard .name { font-size: 1.6rem; font-weight: 800; }
   .fcard .name span { font-size: 1.2rem; font-weight: 600; color: var(--ink2); margin-left: 6px; }
   .fcard .unit { font-size: 1.05rem; color: var(--ink2); }
   .fcard .price { font-size: 2.8rem; margin-top: 6px; }
+  /* 첫 화면 위 전광판: 날짜와 내 지역 */
+  .hboard { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 12px; padding: 14px 16px 16px; border-radius: var(--r);
+    background: var(--board); color: var(--on-board); border: 1px solid rgba(255,255,255,.06); box-shadow: 0 6px 18px var(--shadow); }
+  .hdate { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+  .hdate small { display: block; font-size: 1rem; font-weight: 600; color: var(--on-board2); }
+  .hreg { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 3.25rem; padding: 6px 14px; text-align: left;
+    border: 2px solid rgba(255,255,255,.28); border-radius: var(--rc); background: rgba(255,255,255,.08); color: var(--on-board); font-size: 1.1rem; }
+  .hreg b { flex: 1; min-width: 0; color: #ffd28a; overflow-wrap: anywhere; }
+  .hreg small { flex: none; font-size: 1rem; font-weight: 700; color: var(--on-board2); }
+  /* 첫 화면 즐겨찾기: 한 줄에 한 품목, 이름은 왼쪽 · 가격은 오른쪽 */
+  .flist { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .frow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left;
+    border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); }
+  .frow:first-child { border-top: 0; }
+  .frow:active:not(:disabled) { transform: none; background: var(--green-soft); }
+  .frow .fl { flex: 1; min-width: 0; }
+  .frow .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frow .name { font-size: 1.4rem; font-weight: 800; line-height: 1.25; }
+  .frow .sub2 { font-size: 1rem; color: var(--ink2); }
+  .frow .floc { display: flex; align-items: center; font-size: 1rem; color: var(--ink2); margin-top: 3px; white-space: nowrap; }
+  .frow .floc b { margin-left: 6px; color: var(--local-dark); font-variant-numeric: tabular-nums; }
+  .frow .fr { flex: none; text-align: right; }
+  .frow .price { font-size: 1.75rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .frow .price small { font-size: 1.05rem; font-weight: 700; margin-left: 2px; }
+  .frow .mini { font-size: 1.05rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .frow .mini.up { color: var(--up); } .frow .mini.down { color: var(--down); } .frow .mini.flat { color: var(--ink2); }
+
+  /* 최근 두 달 가격 + 많이 나온 산지를 한 줄에 */
+  .duo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 8px; align-items: start; }
+  .duo h3 { font-size: 1.05rem; margin-left: 2px; margin-right: 0; }
+  .duo .panel { padding: 10px 8px; border-radius: var(--r); }
+  .duo .legend { flex-wrap: wrap; gap: 2px 8px; font-size: 0.9rem; }
+  .duo .legend i { width: 12px; margin-right: 3px; }
+  .duo .chart-note, .duo .chart-sum, .duo .gnote { font-size: 0.9rem; }
+  .og { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 0.95rem; }
+  .og:last-of-type { border-bottom: 0; }
+  .og span { display: block; font-weight: 800; line-height: 1.25; word-break: keep-all; }
+  .og div { display: flex; justify-content: space-between; gap: 4px; }
+  .og small { color: var(--ink2); font-size: 0.9rem; }
+  .og b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* 법인·공판장 카드: 머리를 누르면 펼치고, 안에서 탭(낙찰 내역 / 등급별 / 최근 경매)을 고른다 */
+  .chead { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; margin: 2px 0 10px; }
+  .tab { flex: 1; min-height: 2.8rem; border: 2px solid var(--line); border-radius: var(--rc); background: var(--card); font: inherit; font-size: 1.05rem; font-weight: 800; color: var(--ink2); }
+  .tab.on { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+  .pane { display: none; } .pane.on { display: block; }
+  .ldays { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+  .lday { flex: none; min-height: 2.4rem; padding: 0 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font: inherit; font-size: 1rem; font-weight: 800; color: var(--ink2); }
+  .lday.on { border-color: var(--ink); color: var(--ink); }
+  .lfind { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 2px solid var(--line); border-radius: var(--rc); margin-bottom: 6px; }
+  .lsum { font-size: 1rem; color: var(--ink2); margin: 2px 0 6px; }
+  .ship { padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .ship:last-child { border-bottom: 0; }
+  .shead { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .shead b { font-size: 1.1rem; }
+  .shead span { font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+  .smeta { font-size: 0.95rem; color: var(--ink2); }
+  .lot { display: flex; justify-content: space-between; font-size: 1.1rem; padding: 2px 0 0 10px; }
+  .lot b { font-variant-numeric: tabular-nums; }
 
   /* 검색 */
   .searchbox { position: sticky; top: calc(4.5rem + 2px + env(safe-area-inset-top)); background: var(--bg); padding: 14px 0 10px; z-index: 4; }
-  .searchbox input { width: 100%; font: inherit; font-size: 1.5rem; padding: 16px 18px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; }
+  .searchbox input { width: 100%; font: inherit; font-size: 1.5rem; padding: 16px 18px; border: 3px solid var(--ink); border-radius: var(--rc); background: var(--card); color: var(--ink); }
 
-  .notice { background: #fff8e1; border: 2px solid #e8c766; border-radius: 16px; padding: 14px 16px; font-size: 1.1rem; margin: 14px 0; }
+  /* 내 지역 고르기 · 앱 정보 */
+  .regline { display: flex; justify-content: center; margin: 2px 0 6px; }
+  .regbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 3rem; padding: 4px 16px; border: 2px solid var(--local-dark);
+    border-radius: 999px; background: var(--card); color: var(--local-dark); font-weight: 800; font-size: 1.1rem; }
+  .regbtn small { font-weight: 600; color: var(--ink2); }
+  .reggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .reggrid .rowbtn { justify-content: center; margin: 0; font-weight: 800; font-size: 1.3rem; }
+  .reggrid .rowbtn.on { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+  .rdot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; margin-right: 6px; vertical-align: 0.05em; flex: none; }
+  .regsave { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+  .regsave:disabled { background: var(--card); color: var(--ink2); border-color: var(--line); }
+  .lline { font-size: 1.05rem; color: var(--ink2); line-height: 1.5; margin: -4px 2px 2px; }
+  .lline b { color: var(--local-dark); }
+  .lline .up { color: var(--up); font-weight: 700; } .lline .down { color: var(--down); font-weight: 700; }
+  .morecorps summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 3.2rem;
+    margin-top: 10px; border: 2px solid var(--ink); border-radius: var(--rc); background: var(--card); font-weight: 800; }
+  .morecorps summary::-webkit-details-marker { display: none; }
+  .morecorps[open] summary { display: none; }
+  /* 눌러서 펼치는 칸 (전국 등급별·크기별) */
+  .fold { margin-top: 14px; }
+  .fold summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px;
+    min-height: 3.2rem; padding: 6px 14px; border: 2px solid var(--line); border-radius: var(--r); background: var(--card); }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary h3 { margin: 0; flex: 1 0 auto; font-size: 1.2rem; }
+  .fold summary h3::after { content: " ▾"; color: var(--ink2); }
+  .fold[open] summary h3::after { content: " ▴"; }
+  .fold .peek { font-size: 1rem; font-weight: 700; color: var(--ink2); }
+  .fold[open] summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .fold .panel { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .stale { background: var(--warn-bg); border: 2px solid var(--warn-line); border-radius: var(--r); padding: 12px 14px; font-size: 1.1rem; margin: 0 0 12px; }
+  .about { font-size: 1rem; color: var(--ink2); text-align: center; line-height: 1.5; padding: 18px 6px 6px; }
+  .about a { color: var(--ink2); font-weight: 700; }
+  .notice { background: var(--warn-bg); border: 2px solid var(--warn-line); border-radius: var(--r); padding: 14px 16px; font-size: 1.1rem; margin: 14px 0; }
   .empty { text-align: center; color: var(--ink2); font-size: 1.2rem; padding: 40px 10px; }
   .loading { text-align: center; color: var(--ink2); font-size: 1.3rem; padding: 60px 10px; }
 
@@ -176,14 +316,14 @@
   .sheet .msg { font-size: 1.9rem; font-weight: 800; text-align: center; margin: 4vh 0 8px; line-height: 1.3; }
   .sheet .hint { font-size: 1.25rem; color: var(--ink2); text-align: center; }
   .sheet .heard { font-size: 1.3rem; text-align: center; margin: 8px 0; color: var(--ink2); }
-  .pulse { width: 10rem; height: 10rem; border-radius: 50%; background: var(--green); margin: 10vh auto 0; display: grid; place-items: center; color: #fff;
+  .pulse { width: 10rem; height: 10rem; border-radius: 50%; background: var(--brand); margin: 10vh auto 0; display: grid; place-items: center; color: var(--on-brand);
     animation: pulse 1.4s ease-out infinite; }
   .pulse svg { width: 4.5rem; height: 4.5rem; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(31,94,44,.45); } 100% { box-shadow: 0 0 0 2.4rem rgba(31,94,44,0); } }
   @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
   .sheet .actions { margin-top: auto; display: grid; gap: 12px; padding-top: 20px; }
-  .btn { min-height: 4.25rem; border-radius: 18px; font-size: 1.4rem; font-weight: 800; border: 2px solid var(--ink); background: #fff; }
-  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn { min-height: 4.25rem; border-radius: var(--rc); font-size: 1.4rem; font-weight: 800; border: 2px solid var(--ink); background: var(--card); color: var(--ink); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 </style>
 </head>
 <body>
@@ -217,9 +357,9 @@ const ICON = {
 };
 
 // 품목 화면 공유: 갤럭시 공유 창(카카오톡·문자 등)을 띄우고, 안 되면 링크를 복사한다
-async function shareItem(name, r, date, region) {
+async function shareItem(name, r, date) {
   const label = [name, hasVariety(r, name) ? r.variety : ""].filter(Boolean).join(" ");
-  const local = r.local ? `\n${region} 평균 ${won(r.local.avg)}원` : "";
+  const local = (r.locals || []).filter((x) => x.loc).map((x) => `\n${x.name} 평균 ${won(x.loc.avg)}원`).join("");
   const text = `[농산물 시세] ${label} ${r.unit}\n${dayText(date)} 전국 평균 ${won(r.avg)}원${local}`;
   const url = location.href;
   try {
@@ -235,16 +375,39 @@ async function shareItem(name, r, date, region) {
   }
 }
 
-let base = null;            // /api/simple: 날짜, 품목 이름 목록, 처음 즐겨찾기
-const itemCache = new Map(); // 품목 이름 → /api/item 결과
+let base = null;            // /api/simple: 날짜, 품목 이름 목록, 지역 목록
+const itemCache = new Map(); // "지역|품목 이름" → 품목 자료 (고른 지역 상세 포함)
 
 /* ---------------- 저장 (이 휴대폰에만) ---------------- */
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
+// 내 지역(여러 곳): 도매시장 지역 코드 목록 (["24", "36"] = 광주·전남). 처음 켤 때 고르고, 안 고르면 [](전국만)
+// null = 아직 한 번도 안 고름. 예전에는 한 곳만 "region"에 문자열로 저장했다.
+const MAX_REGIONS = 4;
+const LOCAL_COLORS = ["#d2691e", "#7b4fb5", "#1f6fb2", "#b8336a"];  // 지역별 그래프 선 색
+function getRegionCodes() {
+  const v = store.get("regions", null);
+  if (Array.isArray(v)) return v;
+  const old = store.get("region", null);
+  return old == null ? null : old ? [old] : [];
+}
+const regionName = (code) => base?.regions?.find((r) => r.code === code)?.name || "";
+const myRegions = () => (getRegionCodes() || []).filter((c) => regionName(c)).slice(0, MAX_REGIONS);
+function saveRegions(codes) {
+  store.set("regions", codes);
+  try { localStorage.removeItem("region"); } catch {}
+  const names = codes.map(regionName);
+  say(names.length ? `내 지역을 ${names.join(", ")}로 정했어요.` : "전국 평균만 보여드릴게요.");
+  go("#/");
+}
 const favKey = (f) => [f.item, f.variety || "", f.unit || ""].join("|");
-const getFavs = () => store.get("favs", null) ?? [];
+// 저장된 값이 망가져 있어도(배열이 아니거나 항목이 이상해도) 첫 화면이 열리게 걸러 낸다
+const getFavs = () => {
+  const v = store.get("favs", null);
+  return Array.isArray(v) ? v.filter((f) => f && typeof f.item === "string") : [];
+};
 const isFav = (f) => getFavs().some((x) => favKey(x) === favKey(f));
 function toggleFav(f) {
   const favs = getFavs();
@@ -254,6 +417,7 @@ function toggleFav(f) {
 }
 
 function setSize(n) {
+  n = [0, 1, 2].includes(+n) ? +n : 0;
   document.documentElement.dataset.size = n;
   $("sizeBtn").querySelector("small").textContent = n === 2 ? "원래대로" : "글씨 크게";
   store.set("fontSize", n);
@@ -289,11 +453,12 @@ function vsNational(local, national) {
   return { cls: diff > 0 ? "up" : "down", text: `전국 평균보다 ${Math.abs(diff).toLocaleString("ko-KR")}원 ${word}`, say: `전국 평균보다 ${Math.abs(diff)}원 ${word}.` };
 }
 
-function speech(name, r, date, region) {
+function speech(name, r, date) {
   const label = [name, hasVariety(r, name) ? r.variety : ""].filter(Boolean).join(" ");
   const unit = r.unit ? r.unit.replace("kg", "킬로").replace(/(\d)g$/, "$1그램") + " 기준, " : "";
   const when = date && date !== base?.date ? `${dayText(date)} 경매, ` : "";
-  const local = r.local ? ` ${region}는 평균 ${round100(r.local.avg)}원으로 ${vsNational(r.local.avg, r.avg).say}` : "";
+  const local = (r.locals || []).filter((x) => x.loc)
+    .map((x) => ` ${x.name}는 평균 ${round100(x.loc.avg)}원으로 ${vsNational(x.loc.avg, r.avg).say}`).join("");
   return `${label}, ${when}${unit}전국 평균 ${round100(r.avg)}원입니다. ${changeInfo(r.avg, r.prev_avg).say}${local}`;
 }
 
@@ -321,16 +486,40 @@ async function getJSON(url) {
 // PC 대시보드에서는 /api/…를, 인터넷에 올린 사이트에서는 export_static.py가 만든 JSON 파일을 읽는다
 const STATIC_DATA = false; // export_static.py가 true로 바꿔서 내보낸다
 const URLS = STATIC_DATA
-  ? { simple: "data/simple.json", item: (n) => base.files?.[n] && `data/items/${base.files[n]}` }
-  : { simple: "/api/simple", item: (n) => `/api/item?name=${encodeURIComponent(n)}` };
+  ? { simple: "data/simple.json", item: (n) => base.files?.[n] && `data/items/${base.files[n]}`,
+      local: (n, code) => base.files?.[n] && `data/r/${code}/${base.files[n]}` }
+  : { simple: "/api/simple", item: (n, code) => `/api/item?name=${encodeURIComponent(n)}&region=${code || ""}` };
 
-function getItem(name) {
-  if (!itemCache.has(name)) {
-    const url = URLS.item(name);
-    const p = url ? getJSON(url) : Promise.resolve({ name, date: null, rows: [] });
-    itemCache.set(name, p.catch((e) => { itemCache.delete(name); throw e; }));
+// 품목 자료(전국)와 지역 상세를 따로 받아 둔다. 지역 상세는 품목 줄 순서와 같은 목록이다.
+// 인터넷 사이트: 지역별 파일 data/r/{지역}/… · PC 대시보드: /api/item?region=지역 의 줄마다 local
+async function loadBase(name) {
+  const url = URLS.item(name);
+  return url ? getJSON(url) : { name, date: null, rows: [] };
+}
+async function loadLocal(name, code) {
+  if (STATIC_DATA) {
+    const url = URLS.local(name, code);
+    return url ? getJSON(url).catch(() => null) : null;  // 그 지역에 거래가 없으면 파일이 없다
   }
-  return itemCache.get(name);
+  const d = await getJSON(URLS.item(name, code));
+  return d.rows.map((r) => r.local);
+}
+function cached(k, load) {
+  if (!itemCache.has(k)) itemCache.set(k, load().catch((e) => { itemCache.delete(k); throw e; }));
+  return itemCache.get(k);
+}
+// 품목 자료 + 고른 지역마다의 상세: 줄마다 locals = [{code, name, color, loc}] (loc은 그 지역 거래가 없으면 null)
+async function getItem(name) {
+  const codes = myRegions();
+  const [data, ...locs] = await Promise.all([
+    cached(`|${name}`, () => loadBase(name)),
+    ...codes.map((c) => cached(`${c}|${name}`, () => loadLocal(name, c))),
+  ]);
+  const rows = data.rows.map((r, i) => ({
+    ...r,
+    locals: codes.map((c, j) => ({ code: c, name: regionName(c), color: LOCAL_COLORS[j], loc: locs[j]?.[i] || null })),
+  }));
+  return { ...data, rows };
 }
 
 // 말하거나 적은 문장에서 가장 길게 일치하는 품목·품종을 찾는다 ("방울토마토"가 "토마토"보다 우선)
@@ -358,7 +547,9 @@ const itemHash = (item, variety, unit) => {
 $("backBtn").addEventListener("click", () => go("#/"));
 
 let autoSpeak = false;
+let renderSeq = 0;  // 화면을 옮길 때마다 1씩 늘어남: 늦게 도착한 옛 화면 자료가 새 화면을 덮지 않게
 function route() {
+  renderSeq++;
   closeSheet();
   synth?.cancel();
   window.scrollTo(0, 0);
@@ -369,6 +560,7 @@ function route() {
   if (path.startsWith("/item/")) return viewItem(decodeURIComponent(path.slice(6)), params.get("v"), params.get("u"));
   if (path === "/fav") return viewFav();
   if (path === "/search") return viewSearch();
+  if (path === "/region") return viewRegion();
   viewHome();
 }
 window.addEventListener("hashchange", route);
@@ -384,29 +576,137 @@ async function viewHome() {
         : `<button class="tile" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>`}
       <button class="tile" data-go="#/search">${ICON.search}글자로 찾기<small>품목 이름 적기</small></button>
     </div>`;
+  const reg = myRegions().map(regionName).join("·");
   const render = (list) => {
-    $("view").innerHTML = `<div class="home-date">${dayText(base.date)} 실시간 경매 가격</div>
-      <div class="home-favs">${list}</div>
-      <div class="home-bar">${actions}</div>`;
+    $("view").innerHTML = `<div class="homewrap"><div class="hboard">
+        <div class="hdate">${dayText(base.date)} 경매<small>${updatedText()}큰 숫자는 전국 평균</small></div>
+        <button class="hreg" data-go="#/region">내 지역 <b>${reg ? esc(reg) : "안 고름"}</b><small>바꾸기 ›</small></button>
+      </div>
+      ${staleNotice()}
+      <div class="home-favs">${list}${aboutHtml()}</div>
+      <div class="home-bar">${actions}</div></div>`;
     $("bigMic")?.addEventListener("click", listen);
   };
-  if (!favs.length) {
-    render(`<div class="empty">아직 즐겨찾기가 없어요.<br><br>아래 <b>시세 검색</b>으로 품목을 찾아<br><b>☆ 즐겨찾기</b>를 누르면<br>여기에 바로 나와요.</div>`);
-    return;
-  }
-  render(`<div class="loading">즐겨찾기 시세를 불러오는 중…</div>`);
-  const cards = await favCards(favs);
+  render(`<div class="loading">${favs.length ? "즐겨찾기" : "요즘 많이 거래되는 품목"} 시세를 불러오는 중…</div>`);
+  // 즐겨찾기가 없으면(처음 온 사람) 빈 화면 대신 요즘 거래 많은 품목을 바로 보여 준다
+  // 시세 흐름 칸: 즐겨찾기가 있으면 내 품목 아래, 없으면(처음 온 사람) 맨 위
+  const cards = favs.length ? await favCards(favs, true) + `<div style="margin-top:12px">${moodCard()}</div>`
+    : `${moodCard()}<h3 class="poph">요즘 많이 거래되는 품목</h3>${await favCards(await popularItems(6), true)}
+       <div class="popnote">품목을 눌러 <b>☆ 즐겨찾기</b>를 누르면 여기에 내 품목만 모여요.</div>`;
   if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
-  $("view").querySelector(".home-favs").innerHTML = cards;
+  $("view").querySelector(".home-favs").innerHTML = cards + aboutHtml();
+}
+
+// '요즘 시세 흐름': 거래 많은 품목들이 지난 4주 평균보다 올랐는지 (예측 없이 지금 상태만)
+const shortName = (item, variety) => {
+  const v = String(variety || "").replace(/\(일반\)/g, "").trim();
+  return v && v !== item ? v : item;
+};
+function moodCard() {
+  const t = base.trend;
+  if (!t || t.n < 20) return "";
+  const upShare = t.up / t.n, downShare = t.down / t.n;
+  const [cls, word] = upShare >= 0.55 ? ["up", "▲ 오르는 품목이 많아요"]
+    : downShare >= 0.55 ? ["down", "▼ 내리는 품목이 많아요"] : ["flat", "오른 품목·내린 품목이 엇갈려요"];
+  const chip = (e) => `<button class="mchip ${e.pct > 0 ? "up" : "down"}" data-go="${esc(itemHash(e.item, e.variety, e.unit))}">
+      ${esc(shortName(e.item, e.variety))} <b>${e.pct > 0 ? "▲" : "▼"}${Math.abs(Math.round(e.pct))}%</b></button>`;
+  const line = (label, list) => list.length ? `<div class="mline"><span>${label}</span>${list.map(chip).join("")}</div>` : "";
+  return `<div class="mood">
+      <div class="mhead">요즘 시세 흐름</div>
+      <div class="mword ${cls}">${word}</div>
+      <div class="msub">거래 많은 ${t.n}개 품목을 지난 4주 평균과 비교: 오름 ${t.up}개 · 내림 ${t.down}개 · 비슷 ${t.n - t.up - t.down}개</div>
+      ${line("많이 오른", t.top_up)}${line("많이 내린", t.top_down)}
+    </div>`;
+}
+
+// 최근 두 달 가격 중 오늘이 어디쯤인지: 위쪽 20%면 '높은 편', 아래쪽 20%면 '낮은 편' (예측이 아니라 지금 위치)
+function rangeTag(r) {
+  const vals = (r.trend || []).map((p) => p.avg).filter((v) => v > 0);
+  if (vals.length < 10 || !r.avg) return "";
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi <= lo) return "";
+  const pos = (r.avg - lo) / (hi - lo);
+  return pos >= 0.8 ? `<div class="rtag hi">두 달 중 높은 편</div>` : pos <= 0.2 ? `<div class="rtag lo">두 달 중 낮은 편</div>` : "";
+}
+
+// 최근 30일 거래 금액이 큰 품목·종류 n개 (base.names는 이미 금액 순) → 그 종류에서 거래가 가장 많은 단위로
+async function popularItems(n) {
+  const out = [];
+  for (const nm of base.names) {
+    if (out.length >= n) break;
+    if (out.some((o) => o.item === nm.item)) continue;  // 같은 품목은 한 번만
+    const d = await getItem(nm.item).catch(() => null);
+    const rows = (d?.rows || []).filter((x) => (x.variety || "") === (nm.variety || ""));
+    if (!rows.length) continue;
+    const r = rows.reduce((a, b) => ((b.amount || 0) > (a.amount || 0) ? b : a));
+    out.push({ item: nm.item, variety: r.variety, unit: r.unit });
+  }
+  return out;
+}
+
+// "오후 6시에 받은 숫자 · " 처럼 언제 받은 시세인지 (경매일과 다른 날에 받았으면 날짜도)
+function updatedText() {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(base.updated || "");
+  if (!m) return "";
+  const h = +m[4], ampm = h < 12 ? "오전" : "오후", hh = h % 12 || 12;
+  const day = `${m[1]}-${m[2]}-${m[3]}` === base.date ? "" : `${+m[2]}/${+m[3]} `;
+  return `${day}${ampm} ${hh}시${+m[5] ? ` ${+m[5]}분` : ""}에 받은 시세 · `;
+}
+
+// 시세가 하루 넘게 멈췄을 때 고장으로 오해하지 않게 알려 준다 (일요일은 경매가 거의 없어 뺀다)
+function staleNotice() {
+  const last = new Date(base.date + "T00:00:00");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let missed = 0;
+  for (let d = new Date(last.getTime() + 86400000); d < today; d = new Date(d.getTime() + 86400000)) {
+    if (d.getDay() !== 0) missed++;
+  }
+  if (!missed) return "";
+  return `<div class="stale"><b>최근 시세가 늦어지고 있어요.</b><br>마지막 경매 자료: ${dayText(base.date)}<br>
+    자료를 주는 곳(공공데이터포털) 사정으로 늦어지는 중이에요. 들어오는 대로 저절로 바뀌어요.</div>`;
+}
+
+// 출처·비제휴 안내와 개인정보처리방침 (스토어 등록 필수)
+const aboutHtml = () => `<div class="about">자료: 한국농수산식품유통공사(aT) 전국 공영도매시장 경매 정보 (공공데이터포털)<br>
+  이 앱은 해당 기관과 관계없는 개인이 만든 앱이며, 실제 거래 가격과 차이가 있을 수 있어요.<br>
+  ${STATIC_DATA ? `<a href="privacy.html">개인정보처리방침</a>` : ""}</div>`;
+
+/* ---------------- 내 지역 고르기 ---------------- */
+// 여러 곳을 눌러 고른 뒤(다시 누르면 빠짐) '다 골랐어요'로 저장한다. 고르는 중인 목록은 regionDraft.
+let regionDraft = [];
+function viewRegion() {
+  $("title").textContent = "내 지역 고르기";
+  const first = getRegionCodes() == null;
+  regionDraft = myRegions();
+  $("view").innerHTML = `
+    <div class="item-head"><div class="meta">${first ? "처음 오셨네요! " : ""}보고 싶은 도매시장 지역을 <b>최대 ${MAX_REGIONS}곳</b>까지 눌러 고르세요.<br>전국 평균과 함께 <b>지역별 시세</b>, 법인·공판장별 가격을 보여드려요.</div></div>
+    <div id="regPick"></div>
+    <button class="more-btn" data-rnone style="margin-top:10px">고르지 않기 (전국 평균만 보기)</button>
+    <div class="about">나중에 첫 화면의 <b>내 지역</b> 단추로 언제든 바꿀 수 있어요.</div>`;
+  drawRegionPick();
+}
+function drawRegionPick() {
+  const n = regionDraft.length;
+  $("regPick").innerHTML = `
+    <div class="reggrid" style="margin-top:14px">${(base.regions || []).map((r) => {
+      const i = regionDraft.indexOf(r.code);
+      return `<button class="rowbtn ${i >= 0 ? "on" : ""}" data-rtoggle="${esc(r.code)}" aria-pressed="${i >= 0}">${i >= 0 ? `<i class="rdot" style="background:${LOCAL_COLORS[i]}"></i>` : ""}${esc(r.name)}</button>`;
+    }).join("")}
+    </div>
+    <button class="more-btn regsave" data-rsave ${n ? "" : "disabled"} style="margin-top:14px">${n ? `${regionDraft.map(regionName).join("·")}로 정하기` : "지역을 눌러 골라 주세요"}</button>`;
 }
 
 /* ---------------- 품목 화면 ---------------- */
 // 전국 평균선(초록)과 지역 평균선(주황)을 같은 눈금에 함께 그린다
-function chart(trend, localTrend, region) {
+// compact: 산지 칸과 나란히 놓는 작은 그래프 (글자가 작아지지 않게 그림 크기를 줄여 그린다)
+function chart(trend, locals, compact = false) {
   const pts = trend.filter((p) => p.avg);
-  const lpts = (localTrend || []).filter((p) => p.avg);
+  const lines = (locals || []).map((x) => ({ ...x, pts: (x.loc?.trend || []).filter((p) => p.avg) })).filter((x) => x.pts.length >= 2);
+  const lpts = lines.flatMap((x) => x.pts);
   if (pts.length < 2) return `<div class="chart-note">그래프를 그릴 만큼 거래 기록이 없어요.</div>`;
-  const W = 340, H = 190, P = { l: 6, r: 14, t: 16, b: 30 };
+  // 작은 그래프는 그림 폭을 실제 화면 폭(약 160px)에 맞춰 글자가 14px 밑으로 안 줄게 한다
+  const W = compact ? 160 : 340, H = compact ? 130 : 190, P = { l: 6, r: compact ? 8 : 14, t: 12, b: compact ? 24 : 30 };
+  const fs = 15;
   const dates = [...new Set([...pts, ...lpts].map((p) => p.date))].sort();
   const vals = pts.map((p) => p.avg);
   const all = [...vals, ...lpts.map((p) => p.avg)];
@@ -420,43 +720,95 @@ function chart(trend, localTrend, region) {
   const hi = vals.indexOf(Math.max(...vals)), lo = vals.indexOf(Math.min(...vals));
   const first = pts[0], end = pts.at(-1);
   const ch = changeInfo(end.avg, first.avg, shortDay(first.date));
-  const hasLocal = lpts.length >= 2;
   return `
-    <div class="legend"><span><i style="background:var(--green)"></i>전국 평균</span>${hasLocal ? `<span><i style="background:var(--local)"></i>${esc(region)}</span>` : ""}</div>
-    <div class="chart-note">전국이 가장 비쌀 때 <b>${won(vals[hi])}원</b> (${shortDay(pts[hi].date)}) · 가장 쌀 때 <b>${won(vals[lo])}원</b> (${shortDay(pts[lo].date)})</div>
+    <div class="legend"><span><i style="background:var(--green)"></i>전국 평균</span>${lines.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join("")}</div>
+    <div class="chart-note">${compact ? "" : "전국이 "}가장 비쌀 때 <b>${won(vals[hi])}원</b> (${shortDay(pts[hi].date)})${compact ? "<br>" : " · "}가장 쌀 때 <b>${won(vals[lo])}원</b> (${shortDay(pts[lo].date)})</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 가격 그래프" style="width:100%;height:auto">
-      <line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="#bdb6a6" stroke-width="1.5"/>
+      <line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)" stroke-width="1.5"/>
       <path d="${area}" fill="var(--green)" opacity="0.10"/>
-      ${hasLocal ? `<path d="${path(lpts)}" fill="none" stroke="var(--local)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-        <circle cx="${x(lpts.at(-1).date)}" cy="${y(lpts.at(-1).avg)}" r="6" fill="var(--local)" stroke="#fff" stroke-width="2.5"/>` : ""}
+      ${lines.map((l) => `<path d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="${x(l.pts.at(-1).date)}" cy="${y(l.pts.at(-1).avg)}" r="6" fill="${l.color}" stroke="var(--card)" stroke-width="2.5"/>`).join("")}
       <path d="${line}" fill="none" stroke="var(--green)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
       <circle cx="${x(pts[hi].date)}" cy="${y(vals[hi])}" r="5" fill="var(--up)"/>
       <circle cx="${x(pts[lo].date)}" cy="${y(vals[lo])}" r="5" fill="var(--down)"/>
-      <circle cx="${x(end.date)}" cy="${y(end.avg)}" r="7" fill="var(--green)" stroke="#fff" stroke-width="3"/>
-      <text x="${P.l}" y="${H - 8}" font-size="15" fill="#3b3b3b">${shortDay(dates[0])}</text>
-      <text x="${W - P.r}" y="${H - 8}" font-size="15" fill="#3b3b3b" text-anchor="end">${shortDay(dates.at(-1))}</text>
+      <circle cx="${x(end.date)}" cy="${y(end.avg)}" r="7" fill="var(--green)" stroke="var(--card)" stroke-width="3"/>
+      <text x="${P.l}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)">${shortDay(dates[0])}</text>
+      <text x="${W - P.r}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${shortDay(dates.at(-1))}</text>
     </svg>
     <div class="chart-sum" style="color:var(--${ch.cls === "flat" ? "ink2" : ch.cls})">전국 ${ch.text}</div>`;
 }
 
 // 지역 상세: 지역 평균 + 법인·공판장별 가격 + 그 안의 등급별 가격
-const GRADE_ORDER = ["특", "상", "중", "하"];
+// 등급은 특·상·중·기타 네 가지로만 보여준다 (하·무등급·등외·5등·등급 안 적음 → 기타)
+const GRADE_ORDER = ["특", "상", "중", "기타"];
 const gradeRank = (g) => { const i = GRADE_ORDER.indexOf(g); return i < 0 ? 99 : i; };
+const gradeName = (g) => (["특", "상", "중"].includes(g) ? g : "기타");
+// 같은 칸으로 묶인 등급은 상자 수로 가중 평균한다
+function mergeGrades(list) {
+  const m = new Map();
+  for (const g of list) {
+    const k = gradeName(g.grade), x = m.get(k) || { grade: k, amt: 0, boxes: 0 };
+    x.amt += (g.avg || 0) * (g.boxes || 0); x.boxes += g.boxes || 0;
+    m.set(k, x);
+  }
+  return [...m.values()].filter((x) => x.boxes).map((x) => ({ grade: x.grade, boxes: x.boxes, avg: x.amt / x.boxes }))
+    .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade));
+}
 const boxes = (n) => `${Math.round(n || 0).toLocaleString("ko-KR")}상자`;
 const share = (n, total) => total ? `${Math.round((n || 0) / total * 100)}%` : "";
 
 // 전국 등급별 평균가 (특·상·중·하). 등급은 다음 날 정산 자료에만 있어서 날짜가 다르면 알려 준다.
 function gradeSection(g, latest) {
   if (!g || !g.list?.length) return "";
-  const list = [...g.list].sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
+  const list = mergeGrades(g.list);
   const total = list.reduce((s, x) => s + (x.boxes || 0), 0);
   const when = g.date !== latest ? `${dayText(g.date)} 정산 기준 (오늘 경매는 등급이 다음 날 나와요)` : `${dayText(g.date)} 경매`;
-  return `<h3>등급별 평균가</h3>
+  // 접혀 있을 때도 특·상 가격은 제목 옆에 보이게
+  const peek = list.filter((x) => x.grade !== "기타").slice(0, 2).map((x) => `${x.grade} ${won(x.avg)}원`).join(" · ");
+  return `<details class="fold"><summary><h3>등급별 평균가</h3>${peek ? `<span class="peek">${peek}</span>` : ""}</summary>
     <div class="panel">
       <div class="gnote" style="border-top:0;margin-top:0;padding-top:0">전국 · ${when}</div>
-      ${list.map((x) => `<div class="g"><span class="gb">${esc(x.grade)}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
+      ${list.map((x) => `<div class="g"><span class="gb">${esc(gradeName(x.grade))}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
       <div class="gnote">전체 ${boxes(total)} 거래 · 등급 옆 숫자는 거래 물량과 차지하는 비율이에요</div>
-    </div>`;
+    </div></details>`;
+}
+
+// 크기·규격별 평균가 (사과 35내·40내, 배추 3포기 등): 같은 상자라도 크기에 따라 값이 다르다
+// "30내(5단위)"와 "30내"처럼 괄호 설명만 다른 규격은 하나로 합치고, 숫자(크기) 순으로 늘어놓는다
+function mergeSizes(list) {
+  const m = new Map();
+  for (const s of list) {
+    const k = String(s.size).replace(/\s*\(.*?\)\s*/g, "").trim() || s.size;
+    const x = m.get(k) || { size: k, amt: 0, boxes: 0 };
+    x.amt += (s.avg || 0) * (s.boxes || 0); x.boxes += s.boxes || 0;
+    m.set(k, x);
+  }
+  const num = (s) => { const n = parseFloat(String(s).match(/\d+(\.\d+)?/)?.[0]); return Number.isNaN(n) ? Infinity : n; };
+  return [...m.values()].filter((x) => x.boxes).map((x) => ({ size: x.size, boxes: x.boxes, avg: x.amt / x.boxes }))
+    .sort((a, b) => num(a.size) - num(b.size) || b.avg - a.avg);
+}
+function sizeSection(sz) {
+  if (!sz || !sz.list?.length) return "";
+  const list = mergeSizes(sz.list);
+  return `<details class="fold"><summary><h3>크기·규격별 평균가</h3><span class="peek">${list.length}가지 크기</span></summary>
+    <div class="panel">
+      <div class="gnote" style="border-top:0;margin-top:0;padding-top:0">전국 · ${dayText(sz.date)} 정산 기준 · 크기 순</div>
+      ${list.map((x) => `<div class="g" style="grid-template-columns:minmax(5rem,auto) 1fr auto"><span class="gb" style="width:auto;padding:0 10px">${esc(x.size)}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, sz.total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
+      <div class="gnote">‘35내’는 한 상자에 35개 안팎이 들어 있다는 뜻이에요. 숫자가 작을수록 알이 커요.</div>
+    </div></details>`;
+}
+
+// 최근 두 달 가격 그래프와 많이 나온 산지를 한 줄에 나란히. 산지 자료가 없으면 그래프만 넓게.
+function trendAndOrigins(r) {
+  const o = r.origins;
+  if (!o || !o.list?.length) return `<h3>최근 두 달 가격</h3><div class="panel">${chart(r.trend, r.locals)}</div>`;
+  return `<div class="duo">
+    <div><h3>최근 두 달 가격</h3><div class="panel">${chart(r.trend, r.locals, true)}</div></div>
+    <div><h3>많이 나온 산지</h3><div class="panel">
+      ${o.list.slice(0, 3).map((x) => `<div class="og"><span>${esc(x.origin)}</span><div><small>${share(x.boxes, o.total)}</small><b>${won(x.avg)}원</b></div></div>`).join("")}
+      <div class="gnote" style="margin-top:4px;padding-bottom:0">전국 · ${shortDay(o.date)} 정산 · 물량 순</div>
+    </div></div>
+  </div>`;
 }
 
 // 법인·공판장 카드를 눌렀을 때 펼쳐지는 상세: 가격 범위, 지난 경매 대비, 최근 경매 기록
@@ -477,38 +829,82 @@ function corpDetail(c) {
     ${hist.length > 1 ? `<div class="hdead">최근 경매 기록</div>${rowsHtml}` : `<div class="gnote">최근 한 달 동안 다른 경매 기록이 없어요.</div>`}`;
 }
 
-function localSection(loc, r, region, nationalDate) {
-  if (!loc) return `<h3>${esc(region)} 시세</h3>
+// 낙찰 내역: 날짜를 고르면 그날 출하(같은 출하번호·산지)마다 몇 상자를 냈고 얼마에 팔렸는지.
+// 출하 = [산지, 출하번호, 첫 낙찰 시각, [[상자 수, 낙찰가], ...]]
+function lotsPane(lots, days) {
+  const day = (d) => {
+    const ships = lots[d];
+    const total = ships.reduce((s, x) => s + x[3].reduce((a, l) => a + l[0], 0), 0);
+    return `<div class="pane ${d === days[0] ? "on" : ""}" data-lpane="${d}">
+      <div class="lsum">${dayText(d)} · 출하 ${ships.length}건 · ${boxes(total)} · 낙찰 시각 순</div>
+      ${ships.map(([origin, spm, t, list]) => `<div class="ship" data-find="${esc(`${origin} ${spm}`)}">
+        <div class="shead"><b>${esc(origin || "산지 모름")}</b><span>${boxes(list.reduce((a, l) => a + l[0], 0))}</span></div>
+        <div class="smeta">${esc(t || "")}${spm ? ` · 출하번호 ${esc(spm)}` : ""}</div>
+        ${list.map(([q, p]) => `<div class="lot"><span>${boxes(q)}</span><b>${won(p)}원</b></div>`).join("")}
+      </div>`).join("")}
+    </div>`;
+  };
+  return `${days.length > 1 ? `<div class="ldays">${days.map((d, i) => `<button class="lday ${i ? "" : "on"}" type="button" data-lday="${d}">${shortDay(d)}</button>`).join("")}</div>` : ""}
+    <input class="lfind" type="search" placeholder="산지·출하번호로 찾기 (예: 수북면)" aria-label="산지나 출하번호로 찾기">
+    ${days.map(day).join("")}`;
+}
+
+// 가격 칸 아래: 고른 지역마다 평균가와 전국 평균 대비 (자세한 건 아래 지역 시세 상세)
+function priceLocals(r) {
+  const list = (r.locals || []).filter((x) => x.loc);
+  if (!list.length) return "";
+  return `<div class="plocal">${list.map((x) => {
+    const vs = vsNational(x.loc.avg, r.avg);
+    return `<div><span><i class="rdot" style="background:${x.color}"></i>${esc(x.name)} 평균</span><b>${won(x.loc.avg)}원</b><small class="${vs.cls || ""}">${vs.text}</small></div>`;
+  }).join("")}</div>`;
+}
+
+// 고른 지역마다 하나씩. 지역을 하나도 안 골랐으면 고르기 안내만.
+function localSections(r, nationalDate) {
+  if (!r.locals?.length) return `<h3>내 지역 시세</h3>
+    <div class="panel"><div class="chart-note">내 지역을 고르면 지역 평균과 법인·공판장별 가격을 볼 수 있어요. 여러 곳도 고를 수 있어요.</div>
+    <button class="more-btn" data-go="#/region">내 지역 고르기</button></div>`;
+  return r.locals.map((x) => localSection(x, r, nationalDate)).join("");
+}
+function localSection({ loc, name: region, color }, r, nationalDate) {
+  const dot = `<i class="rdot" style="background:${color}"></i>`;
+  if (!loc) return `<h3>${dot}${esc(region)} 시세</h3>
     <div class="panel"><div class="chart-note">최근 한 달 동안 ${esc(region)} 도매시장 거래가 없어요.</div></div>`;
   const ch = changeInfo(loc.avg, loc.prev_avg);
-  const vs = vsNational(loc.avg, r.avg);
   const when = loc.date !== nationalDate ? ` · ${dayText(loc.date)} 경매` : "";
-  const corps = loc.corps.map((c) => {
+  // 물량 많은 법인부터. 처음엔 3곳만 보이고 나머지는 '더 보기'로 (지역을 여러 곳 고르면 화면이 너무 길어져서)
+  const SHOW = 3;
+  const cards = [...loc.corps].sort((a, b) => (b.boxes || 0) - (a.boxes || 0)).map((c) => {
     const gong = /\(공\)/.test(c.corp);
-    // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 등급 칸 대신 안내만 보여준다
-    const grades = c.grades.filter((g) => g.grade !== "-")
-      .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || b.avg - a.avg);
-    return `<button class="corp" type="button" aria-expanded="false">
-      <div class="ctop">
-        <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
-        <div class="pr">${won(c.avg)}원</div>
+    // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 그날은 등급별 탭을 아예 빼고, 다음 날 정산 자료가 오면 보여준다
+    const grades = mergeGrades(c.grades.filter((g) => g.grade !== "-"));
+    const lotDays = Object.keys(c.lots || {}).sort().reverse();
+    const tabs = [
+      lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays)],
+      grades.length && ["grades", "등급별",
+        grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${boxes(g.boxes)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
+      ["hist", "최근 경매", corpDetail(c)],
+    ].filter(Boolean);
+    return `<div class="corp" aria-expanded="false">
+      <button class="chead" type="button">
+        <div class="ctop">
+          <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
+          <div class="pr"><small>평균</small>${won(c.avg)}원</div>
+        </div>
+        <div class="copen">눌러서 ${lotDays.length ? "낙찰 내역·" : ""}자세히 보기 ▾</div>
+      </button>
+      <div class="cdetail">
+        <div class="tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? "" : "on"}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>
+        ${tabs.map(([k, , html], i) => `<div class="pane ${i ? "" : "on"}" data-pane="${k}">${html}</div>`).join("")}
       </div>
-      ${grades.length ? `<div class="grades">${grades.map((g) => `
-        <div class="g"><span class="gb">${esc(g.grade)}</span><span class="gq">${boxes(g.boxes)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")}
-      </div>` : ""}
-      <div class="copen">눌러서 자세히 보기 ▾</div>
-      <div class="cdetail">${corpDetail(c)}</div>
-    </button>`;
-  }).join("");
-  return `<h3>${esc(region)} 시세 상세</h3>
-    <div class="panel">
-      <div class="lp">${won(loc.avg)}<small>원</small></div>
-      <div class="lsub">${esc(region)} 평균 · ${boxes(loc.boxes)} 거래${when}</div>
-      <div class="cmp ${vs.cls || ""}">${vs.text}</div>
-      <div class="chg ${ch.cls}">${ch.text}</div>
-      <div class="range">싼 것 ${won(loc.low)}원 ~ 비싼 것 ${won(loc.high)}원</div>
-    </div>
-    <div class="more">법인·공판장별 / 등급별 가격</div>
+    </div>`;
+  });
+  const corps = cards.slice(0, SHOW).join("") + (cards.length > SHOW
+    ? `<details class="morecorps"><summary>${esc(region)} 법인·공판장 ${cards.length - SHOW}곳 더 보기 ▾</summary>${cards.slice(SHOW).join("")}</details>` : "");
+  // 지역 평균가는 맨 위 가격 칸에 있으니 여기는 한 줄 요약 + 법인·공판장 카드
+  return `<h3>${dot}${esc(region)} 법인·공판장별 가격</h3>
+    <div class="lline">평균 <b>${won(loc.avg)}원</b> · ${boxes(loc.boxes)} 거래${when}<br>
+      <span class="${ch.cls}">${ch.text}</span> · 싼 것 ${won(loc.low)} ~ 비싼 것 ${won(loc.high)}원</div>
     ${corps}`;
 }
 
@@ -524,7 +920,9 @@ async function viewItem(name, variety, unit) {
   $("title").textContent = name;
   $("view").innerHTML = `<div class="loading">${esc(name)} 시세를 불러오는 중…</div>`;
   let data;
-  try { data = await getItem(name); } catch { $("view").innerHTML = `<div class="notice">시세를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>`; return; }
+  const seq = renderSeq;
+  try { data = await getItem(name); } catch { if (seq === renderSeq) $("view").innerHTML = `<div class="notice">시세를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>`; return; }
+  if (seq !== renderSeq) return;  // 기다리는 사이 다른 화면으로 갔다
   if (!data.rows.length) { $("view").innerHTML = `<div class="empty">최근 ${esc(name)} 거래가 없어요.</div>`; return; }
   // 고른 품종·단위 → 즐겨찾기한 것 → 거래가 가장 많은 것 순으로 보여줄 줄을 고른다
   const favs = getFavs().filter((f) => f.item === name);
@@ -534,32 +932,31 @@ async function viewItem(name, variety, unit) {
   const fav = { item: name, variety: r.variety, unit: r.unit };
   const ch = changeInfo(r.avg, r.prev_avg);
   const others = data.rows.filter((x) => x !== r);
-  const region = data.region || "광주";
   $("view").innerHTML = `
     <div class="item-head">
       <div class="name">${esc(name)}${hasVariety(r, name) ? `<span>${esc(r.variety)}</span>` : ""}</div>
       <div class="meta">${esc(r.unit)} 기준 · 전국 평균 · ${dayText(data.date)} 경매</div>
     </div>
     <div class="pricebox">
+      <div class="minis">
+        <button class="act star ${isFav(fav) ? "on" : ""}" id="favBtn">${ICON.star(isFav(fav))}<span>${isFav(fav) ? "즐겨찾기 됨" : "즐겨찾기"}</span></button>
+        <button class="act share" id="shareBtn">${ICON.share}공유</button>
+      </div>
       <div class="price">${won(r.avg)}<small>원</small></div>
       <div class="chg ${ch.cls}">${ch.text}</div>
       <div class="range">싼 것 ${won(r.low)}원 ~ 비싼 것 ${won(r.high)}원</div>
-      <div class="two">
-        <button class="act" id="speakBtn">${ICON.speak}소리로 듣기</button>
-        <button class="act star ${isFav(fav) ? "on" : ""}" id="favBtn">${ICON.star(isFav(fav))}<span>${isFav(fav) ? "즐겨찾기 됨" : "즐겨찾기"}</span></button>
-      </div>
-      <button class="act share" id="shareBtn">${ICON.share}공유하기</button>
+      ${priceLocals(r)}
     </div>
+    ${trendAndOrigins(r)}
+    ${localSections(r, data.date)}
     ${gradeSection(r.grades, data.date)}
-    <h3>최근 두 달 가격</h3>
-    <div class="panel">${chart(r.trend, r.local?.trend, region)}</div>
-    ${localSection(r.local, r, region, data.date)}
+    ${sizeSection(r.sizes)}
     ${others.length ? `<h3>다른 종류·단위</h3>${others.slice(0, 6).map((x) => `
       <button class="rowbtn" data-go="${esc(itemHash(name, x.variety, x.unit))}"><span>${esc(hasVariety(x, name) ? x.variety : name)}<span class="sub">${esc(x.unit)} 기준</span></span><b>${won(x.avg)}원</b></button>`).join("")}` : ""}
     <h3>다른 지역 시세</h3>
-    <div id="mktPanel">${r.markets.length ? `<button class="more-btn" id="moreMkt">전국 시장 ${r.markets.length}곳 모두 보기</button>` : `<div class="chart-note">시장별 기록이 없어요.</div>`}</div>`;
-  $("speakBtn").addEventListener("click", () => say(speech(name, r, data.date, region)));
-  $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date, region));
+    <div id="mktPanel">${r.markets.length ? `<button class="more-btn" id="moreMkt">전국 시장 ${r.markets.length}곳 모두 보기</button>` : `<div class="chart-note">시장별 기록이 없어요.</div>`}</div>
+    ${aboutHtml()}`;
+  $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date));
   $("favBtn").addEventListener("click", (e) => {
     const on = toggleFav(fav);
     e.currentTarget.classList.toggle("on", on);
@@ -567,7 +964,7 @@ async function viewItem(name, variety, unit) {
     say(on ? "즐겨찾기에 넣었어요." : "즐겨찾기에서 뺐어요.");
   });
   $("mktPanel").addEventListener("click", (e) => { if (e.target.id === "moreMkt") $("mktPanel").innerHTML = `<div class="panel">${marketList(r.markets)}</div>`; });
-  if (autoSpeak) { autoSpeak = false; say(speech(name, r, data.date, region)); }
+  if (autoSpeak) { autoSpeak = false; say(speech(name, r, data.date)); }
 }
 
 /* ---------------- 즐겨찾기 ---------------- */
@@ -582,10 +979,27 @@ async function viewFav() {
   $("view").innerHTML = `<div style="height:14px"></div>` + await favCards(favs);
 }
 
-// 즐겨찾기 품목마다 전국 평균·지난 경매 대비·광주 평균을 카드로 만든다 (첫 화면과 즐겨찾기 화면이 같이 쓴다)
-async function favCards(favs) {
+// 즐겨찾기 품목마다 전국 평균·지난 경매 대비·내 지역 평균을 카드로 만든다 (첫 화면과 즐겨찾기 화면이 같이 쓴다)
+// compact: 첫 화면용 작은 카드 (한 줄에 3개)
+async function favCards(favs, compact = false) {
   const names = [...new Set(favs.map((f) => f.item))];
   const results = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await getItem(n).catch(() => null)])));
+  // 첫 화면: 한 줄에 한 품목 (왼쪽 이름·내 지역 평균, 오른쪽 전국 평균·지난 경매 대비)
+  if (compact) return `<div class="flist">${favs.map((f) => {
+    const d = results[f.item];
+    const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
+    const v = f.variety && f.variety !== f.item ? f.variety : "";
+    const go = esc(itemHash(f.item, f.variety, f.unit));
+    const head = `<div class="name one">${esc(v || f.item)}</div><div class="sub2 one">${v ? `${esc(f.item)} · ` : ""}${esc(f.unit)}</div>`;
+    if (!r) return `<button class="frow" data-go="${go}"><div class="fl">${head}</div><div class="fr"><div class="mini flat">거래 없음</div></div></button>`;
+    const diff = r.prev_avg ? round100(r.avg - r.prev_avg) : 0;
+    const mini = !r.prev_avg || !diff ? `<div class="mini flat">그대로</div>`
+      : `<div class="mini ${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${won(Math.abs(diff))}</div>`;
+    const locals = r.locals.filter((x) => x.loc).map((x) =>
+      `<div class="floc"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)}<b>${won(x.loc.avg)}원</b></div>`).join("");
+    return `<button class="frow" data-go="${go}"><div class="fl">${head}${locals}</div>
+      <div class="fr"><div class="price">${won(r.avg)}<small>원</small></div>${mini}${rangeTag(r)}</div></button>`;
+  }).join("")}</div>`;
   return favs.map((f) => {
     const d = results[f.item];
     const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
@@ -593,7 +1007,7 @@ async function favCards(favs) {
     if (!r) return `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}<div class="range">최근 거래가 없어요</div></button>`;
     const ch = changeInfo(r.avg, r.prev_avg);
     const older = d.date !== base.date ? `<div class="range">${dayText(d.date)} 경매</div>` : "";
-    const local = r.local ? `<div class="flocal">${esc(d.region || "광주")} 평균 <b>${won(r.local.avg)}원</b></div>` : "";
+    const local = r.locals.filter((x) => x.loc).map((x) => `<div class="flocal"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)} 평균 <b>${won(x.loc.avg)}원</b></div>`).join("");
     return `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}
       <div class="price">${won(r.avg)}<small>원</small></div><div class="chg ${ch.cls}">${ch.text}</div>${local}${older}</button>`;
   }).join("");
@@ -620,9 +1034,40 @@ function viewSearch() {
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-go]");
   if (g) go(g.dataset.go);
-  // 법인·공판장 카드: 누르면 상세가 펼쳐지고 다시 누르면 접힌다
-  const corp = e.target.closest(".corp");
-  if (corp) corp.setAttribute("aria-expanded", corp.getAttribute("aria-expanded") === "true" ? "false" : "true");
+  // 내 지역 고르기: 눌러서 넣고 빼기 → 다 골랐어요 / 고르지 않기
+  const tg = e.target.closest("[data-rtoggle]");
+  if (tg) {
+    const c = tg.dataset.rtoggle;
+    if (regionDraft.includes(c)) regionDraft = regionDraft.filter((x) => x !== c);
+    else if (regionDraft.length >= MAX_REGIONS) say(`최대 ${MAX_REGIONS}곳까지 고를 수 있어요. 하나를 다시 눌러 빼 주세요.`);
+    else regionDraft = [...regionDraft, c];
+    drawRegionPick();
+  }
+  if (e.target.closest("[data-rsave]") && regionDraft.length) saveRegions(regionDraft);
+  if (e.target.closest("[data-rnone]")) saveRegions([]);
+  // 법인·공판장 카드: 머리를 누르면 상세가 펼쳐지고 다시 누르면 접힌다
+  const head = e.target.closest(".chead");
+  if (head) {
+    const corp = head.parentElement;
+    corp.setAttribute("aria-expanded", corp.getAttribute("aria-expanded") === "true" ? "false" : "true");
+  }
+  // 상세 안의 탭(낙찰 내역 / 등급별 / 최근 경매)과 낙찰 날짜 고르기
+  const pick = (btn, attr, paneAttr) => {
+    const corp = btn.closest(".corp");
+    corp.querySelectorAll(`[data-${attr}]`).forEach((b) => b.classList.toggle("on", b === btn));
+    corp.querySelectorAll(`[data-${paneAttr}]`).forEach((p) => p.classList.toggle("on", p.dataset[paneAttr] === btn.dataset[attr]));
+  };
+  const tab = e.target.closest("[data-tab]");
+  if (tab) pick(tab, "tab", "pane");
+  const lday = e.target.closest("[data-lday]");
+  if (lday) pick(lday, "lday", "lpane");
+});
+
+// 낙찰 내역 찾기: 산지나 출하번호 일부를 적으면 맞는 출하만 남긴다 (내 물건 찾기)
+document.addEventListener("input", (e) => {
+  if (!e.target.matches(".lfind")) return;
+  const t = norm(e.target.value);
+  e.target.closest(".pane").querySelectorAll(".ship").forEach((s) => { s.hidden = t && !norm(s.dataset.find).includes(t); });
 });
 
 /* ---------------- 말로 물어보기 ---------------- */
@@ -692,8 +1137,9 @@ let loadedAt = 0;
     $("view").innerHTML = `<div class="notice">시세를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 열어 주세요.</div>`;
     return;
   }
-  // 처음 쓰는 휴대폰이면 자녀가 골라 둔 관심 품목으로 즐겨찾기를 채운다
-  if (store.get("favs", null) == null) store.set("favs", base.watch);
+  if (store.get("favs", null) == null) store.set("favs", base.watch || []);
+  // 처음 켠 휴대폰이면 내 지역부터 고르게 한다
+  if (getRegionCodes() == null && (!location.hash || location.hash === "#/")) location.replace("#/region");
   route();
 })();
 
@@ -705,7 +1151,8 @@ async function refreshIfStale() {
   try {
     const fresh = await getJSON(URLS.simple);
     loadedAt = Date.now();
-    if (fresh.date && fresh.date !== base.date) {
+    // 날짜가 바뀌었거나, 같은 날이라도 새로 수집(아침 7시 → 저녁 6시)됐으면 옛 시세를 버리고 다시 그린다
+    if (fresh.date && (fresh.date !== base.date || fresh.updated !== base.updated)) {
       base = fresh;
       itemCache.clear();
       route();
