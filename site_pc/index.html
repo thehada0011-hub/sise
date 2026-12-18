@@ -56,6 +56,12 @@
   .bigmic b { font-size: 2.1rem; letter-spacing: -0.02em; }
   .bigmic span { font-size: 1.25rem; opacity: .92; }
   .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* 새 첫 화면: 날짜 → 즐겨찾기 카드 → 아래에 붙은 초록 검색 판 */
+  .home-date { font-size: 1.2rem; font-weight: 700; color: var(--green); text-align: center; padding: 14px 0 10px; }
+  .home-favs { padding-bottom: 12px; }
+  .home-bar { position: sticky; bottom: 0; margin: 0 -4px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    background: var(--green); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 18px rgba(31,94,44,.25); }
+  .home-bar .tile { min-height: 6.5rem; }
   /* 초록 판과 같은 계열: 마이크 원처럼 밝은 반투명 초록 + 흰 글씨 */
   .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 7rem;
     border: 2px solid rgba(255,255,255,.45); border-radius: 20px; background: rgba(255,255,255,.16); color: #fff;
@@ -369,20 +375,30 @@ function route() {
 window.addEventListener("hashchange", route);
 
 /* ---------------- 첫 화면 ---------------- */
-function viewHome() {
+// 첫 화면: 위에는 즐겨찾기 품목 시세를 바로 나열하고, 아래 초록 판에 말로 찾기·글자로 찾기
+async function viewHome() {
   $("title").textContent = "농산물 시세";
-  const n = getFavs().length;
-  $("view").innerHTML = `<div class="home">
-    <div class="date">${dayText(base.date)} 실시간 경매 가격</div>
-    ${speechSupported
-      ? `<button class="bigmic" id="bigMic"><div class="circle">${ICON.mic}</div><b>눌러서 말씀하세요</b><span>예: “사과 시세”</span></button>`
-      : `<button class="bigmic" data-go="#/search"><div class="circle">${ICON.search}</div><b>눌러서 품목 찾기</b><span>이 휴대폰은 말로 묻기가 안 돼서<br>글자로 찾아요</span></button>`}
-    <div class="home-actions">
-      <button class="tile fav" data-go="#/fav">${ICON.star(true)}즐겨찾기<small>${n ? `${n}개` : "비어 있어요"}</small></button>
+  const favs = getFavs();
+  const actions = `<div class="home-actions">
+      ${speechSupported
+        ? `<button class="tile" id="bigMic">${ICON.mic}시세 검색<small>눌러서 말씀하세요</small></button>`
+        : `<button class="tile" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>`}
       <button class="tile" data-go="#/search">${ICON.search}글자로 찾기<small>품목 이름 적기</small></button>
-    </div>
-  </div>`;
-  $("bigMic")?.addEventListener("click", listen);
+    </div>`;
+  const render = (list) => {
+    $("view").innerHTML = `<div class="home-date">${dayText(base.date)} 실시간 경매 가격</div>
+      <div class="home-favs">${list}</div>
+      <div class="home-bar">${actions}</div>`;
+    $("bigMic")?.addEventListener("click", listen);
+  };
+  if (!favs.length) {
+    render(`<div class="empty">아직 즐겨찾기가 없어요.<br><br>아래 <b>시세 검색</b>으로 품목을 찾아<br><b>☆ 즐겨찾기</b>를 누르면<br>여기에 바로 나와요.</div>`);
+    return;
+  }
+  render(`<div class="loading">즐겨찾기 시세를 불러오는 중…</div>`);
+  const cards = await favCards(favs);
+  if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
+  $("view").querySelector(".home-favs").innerHTML = cards;
 }
 
 /* ---------------- 품목 화면 ---------------- */
@@ -564,9 +580,14 @@ async function viewFav() {
     return;
   }
   $("view").innerHTML = `<div class="loading">불러오는 중…</div>`;
+  $("view").innerHTML = `<div style="height:14px"></div>` + await favCards(favs);
+}
+
+// 즐겨찾기 품목마다 전국 평균·지난 경매 대비·광주 평균을 카드로 만든다 (첫 화면과 즐겨찾기 화면이 같이 쓴다)
+async function favCards(favs) {
   const names = [...new Set(favs.map((f) => f.item))];
   const results = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await getItem(n).catch(() => null)])));
-  $("view").innerHTML = `<div style="height:14px"></div>` + favs.map((f) => {
+  return favs.map((f) => {
     const d = results[f.item];
     const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
     const head = `<div class="name">${esc(f.item)}${f.variety && f.variety !== f.item ? `<span>${esc(f.variety)}</span>` : ""}</div><div class="unit">${esc(f.unit)} 기준 · 전국 평균</div>`;
