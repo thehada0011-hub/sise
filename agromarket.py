@@ -251,6 +251,40 @@ def push_fallback(message: str = "통합홈페이지 예비 자료 갱신", path
         log.info("예비 자료를 GitHub에 올렸습니다 (부모님 앱 갱신 시작)")
 
 
+SITE_BRANCH = "site-pc"
+
+
+def push_site(site_dir, message: str = "PC 화면 갱신") -> None:
+    """PC에서: export_static로 만든 앱 화면(시세 자료 포함)을 GitHub의 배포 전용 브랜치(site-pc)에 덮어써 올린다.
+    main 브랜치와 작업 폴더는 건드리지 않고, 매번 이력 없는 커밋 하나로 강제 push해 저장소가 계속 커지지 않게 한다.
+    site-pc에 push되면 daily.yml이 그 화면을 바로 GitHub Pages로 배포한다."""
+    import os
+    import subprocess
+    from pathlib import Path
+    site_dir = Path(site_dir)
+    if os.environ.get("GITHUB_ACTIONS") or not (site_dir / "data" / "simple.json").exists():
+        return
+    index = c.BASE_DIR / ".git" / "site-pc.index"
+    index.unlink(missing_ok=True)
+    env = {**os.environ, "GIT_INDEX_FILE": str(index)}
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=c.BASE_DIR, capture_output=True, text=True, encoding="utf-8", env=env)
+
+    r = git("--work-tree", str(site_dir), "add", "-A", "-f", ".")
+    if r.returncode == 0:
+        r = git("write-tree")
+    if r.returncode == 0:
+        r = git("commit-tree", r.stdout.strip(), "-m", message)
+    if r.returncode == 0:
+        r = git("push", "-f", "-q", "origin", f"{r.stdout.strip()}:refs/heads/{SITE_BRANCH}")
+    index.unlink(missing_ok=True)
+    if r.returncode:
+        log.error("앱 화면 올리기 실패: %s", r.stderr.strip()[:300])
+    else:
+        log.info("앱 화면을 GitHub(%s)에 올렸습니다 (배포 시작)", SITE_BRANCH)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="통합홈페이지에서 즐겨찾기 품목 실시간 경매가 받기")
     p.add_argument("--date", required=True, help="YYYY-MM-DD")

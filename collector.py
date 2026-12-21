@@ -428,6 +428,17 @@ def aggregate_live(items: list[dict], trd_date: str) -> list[dict]:
 
 # ---------------------------------------------------------------- 수집
 
+# 한 번 실행의 수집 시간 상한. 포털이 느린 날 예약 작업(2시간 제한)에 걸려 강제로 꺼지면
+# 마지막의 화면 만들기·올리기까지 못 가서 앱이 며칠씩 옛것으로 남는다 (12/19~21 실제로 그랬다).
+# 시간이 다 되면 남은 시장은 건너뛰고 그때까지 받은 자료로 화면을 만들어 올린다.
+RUN_BUDGET_SEC = 70 * 60
+_RUN_STARTED = time.monotonic()
+
+
+def out_of_time() -> bool:
+    return time.monotonic() - _RUN_STARTED > RUN_BUDGET_SEC
+
+
 def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dict[str, str]) -> int:
     """하루치를 시장별로 받아 저장하고 저장한 행 수를 돌려준다.
 
@@ -436,6 +447,9 @@ def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dic
     total = 0
     ok_markets = 0
     for code, name in markets.items():
+        if out_of_time():
+            log.warning("%s 수집 시간 상한(%d분)을 넘어 남은 시장은 다음 실행으로 미룹니다", trd_date, RUN_BUDGET_SEC // 60)
+            break
         try:
             live_items = fetch_live(key, trd_date, code)
             rows, src = aggregate_live(live_items, trd_date), "live"
@@ -584,10 +598,13 @@ def main() -> None:
 
     conn = open_db()
     for d in date_range(args):
+        if out_of_time():
+            log.warning("수집 시간 상한을 넘어 %s부터는 건너뜁니다", d)
+            break
         n = collect_date(conn, key, d, markets)
         log.info("== %s 저장 %d건", d, n)
         ok = conn.execute("SELECT markets FROM collect_log WHERE trd_date = ?", (d,)).fetchone()
-        if not ok or not ok[0]:
+        if (not ok or not ok[0]) and not out_of_time():
             # 포털이 고장 나 한 시장도 못 받은 날: 통합홈페이지에서 즐겨찾기 품목만이라도 받는다
             import agromarket
             log.warning("%s 공공데이터포털 응답 없음 -> 도매시장 통합홈페이지에서 즐겨찾기 품목 수집", d)
@@ -612,7 +629,10 @@ def main() -> None:
             export_static.build(BASE_DIR / "site_pc")
         except Exception as e:  # 화면 만들기가 실패해도 수집 결과는 그대로 둔다
             log.error("PC 앱 화면 만들기 실패: %s", e)
-        agromarket.push_fallback("PC 수집 완료 -> 부모님 앱 갱신", paths=("fallback", "site_pc"))
+        # 예비 자료(fallback)는 main에, 화면(시세 자료 포함)은 배포 전용 브랜치 site-pc에 올린다.
+        # site_pc를 main에 올리면 .gitignore의 data/ 때문에 시세 자료가 빠져 배포가 안 됐다.
+        agromarket.push_fallback("PC 수집 완료 -> 예비 자료 갱신", paths=("fallback",))
+        agromarket.push_site(BASE_DIR / "site_pc", f"PC 화면 {datetime.now():%Y-%m-%d %H:%M}")
 
 
 def prune(conn: sqlite3.Connection, keep_days: int) -> None:

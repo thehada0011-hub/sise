@@ -12,3 +12,5 @@ __pycache__/
 # 안드로이드 앱(Capacitor): 설치 패키지와 빌드 결과물은 올리지 않는다
 app/node_modules/
 app/release/
+# PC 화면은 배포 전용 브랜치 site-pc에 따로 올린다 (agromarket.push_site)
+site_pc/

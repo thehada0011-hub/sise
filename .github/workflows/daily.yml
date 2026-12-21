@@ -9,10 +9,9 @@ on:
     - cron: "0 4 * * *"   # 한국 시간 13:00
     - cron: "0 9 * * *"   # 한국 시간 18:00
     - cron: "0 13 * * *"  # 한국 시간 22:00
-  # 포털 장애 때 PC가 통합홈페이지에서 받아 올린 예비 자료가 들어오면 바로 다시 만든다
+  # PC가 수집을 마치고 화면(시세 자료 포함)을 배포 전용 브랜치 site-pc에 올리면 바로 배포한다
   push:
-    branches: [main]
-    paths: ["fallback/**", "site_pc/**"]
+    branches: [site-pc]
   workflow_dispatch:
     inputs:
       days:
@@ -34,7 +33,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      # site-pc push로 시작해도 코드는 main에서 받는다 (site-pc에는 화면 파일만 있다)
       - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: PC가 올린 화면 받기
+        run: |
+          rm -rf site_pc
+          if git fetch -q --depth=1 origin site-pc; then
+            mkdir -p site_pc && git archive FETCH_HEAD | tar -x -C site_pc && echo "PC 화면 받음"
+          else
+            echo "PC 화면 없음"
+          fi
 
       - uses: actions/setup-python@v5
         with:
@@ -49,8 +60,8 @@ jobs:
 
       - name: 시세 수집
         id: collect
-        # PC가 올리는 site_pc에는 시세 자료(data/)가 .gitignore로 빠져 있어 그것만으로는 배포할 수 없다.
-        # 그래서 PC push 때도 클라우드가 직접 수집해(예비 자료 fallback 포함) 화면을 만든다.
+        # PC가 화면을 올린 push 때는 이미 최신이므로 느린 클라우드 수집을 건너뛰고 바로 배포한다
+        if: github.event_name != 'push'
         continue-on-error: true  # 클라우드 수집이 막혀도 PC가 올린 화면(site_pc)으로 배포한다
         env:
           API_KEY: ${{ secrets.API_KEY }}
@@ -77,7 +88,8 @@ jobs:
         env:
           TZ: Asia/Seoul
         run: |
-          if [ "${{ steps.collect.outcome }}" = "success" ]; then python export_static.py --out site; fi
+          # 클라우드 수집이 실패해도 지난번 DB가 있으면 그걸로 화면을 만든다 (새 화면 코드라도 나가게)
+          if [ "${{ steps.collect.outcome }}" = "success" ] || [ -f data/prices.db ]; then python export_static.py --out site || true; fi
           # PC가 올린 화면이 클라우드 것보다 최신이거나(같은 날짜면 PC 자료가 더 완전) 클라우드 수집이 실패했으면 PC 화면을 쓴다
           date_of() { python -c "import json,sys;print(json.load(open(sys.argv[1],encoding='utf-8'))['date'])" "$1" 2>/dev/null || echo 0000-00-00; }
           PC=$(date_of site_pc/data/simple.json); CLOUD=$(date_of site/data/simple.json)
