@@ -281,8 +281,15 @@ def push_site(site_dir, message: str = "PC 화면 갱신") -> None:
     index.unlink(missing_ok=True)
     if r.returncode:
         log.error("앱 화면 올리기 실패: %s", r.stderr.strip()[:300])
+        return
+    log.info("앱 화면을 GitHub(%s)에 올렸습니다", SITE_BRANCH)
+    # site-pc push만으로는 배포가 시작되지 않으므로 main의 배포를 직접 시작시킨다
+    r = subprocess.run(["gh", "workflow", "run", "daily.yml", "--ref", "main", "-f", "pc_only=true"],
+                       cwd=c.BASE_DIR, capture_output=True, text=True, encoding="utf-8")
+    if r.returncode:
+        log.error("배포 시작 실패 (gh workflow run): %s", (r.stderr or r.stdout).strip()[:300])
     else:
-        log.info("앱 화면을 GitHub(%s)에 올렸습니다 (배포 시작)", SITE_BRANCH)
+        log.info("GitHub 배포를 시작했습니다 (PC 화면)")
 
 
 def main() -> None:

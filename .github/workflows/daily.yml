@@ -9,11 +9,15 @@ on:
     - cron: "0 4 * * *"   # 한국 시간 13:00
     - cron: "0 9 * * *"   # 한국 시간 18:00
     - cron: "0 13 * * *"  # 한국 시간 22:00
-  # PC가 수집을 마치고 화면(시세 자료 포함)을 배포 전용 브랜치 site-pc에 올리면 바로 배포한다
-  push:
-    branches: [site-pc]
+  # PC가 수집을 마치고 화면(시세 자료 포함)을 배포 전용 브랜치 site-pc에 올린 뒤
+  # `gh workflow run daily.yml --ref main -f pc_only=true` 로 이 실행을 직접 시작한다 (agromarket.push_site).
+  # (site-pc push로는 시작되지 않는다: 그 브랜치에는 이 설정 파일이 없고, Pages 배포는 main에서만 된다)
   workflow_dispatch:
     inputs:
+      pc_only:
+        description: "PC가 올린 화면만 배포 (클라우드 수집 건너뜀)"
+        required: false
+        default: "false"
       days:
         description: "최근 며칠을 다시 받을지 (기본 3 = 오늘부터 그제까지, 실시간 자료는 약 한 달 보관)"
         required: false
@@ -33,10 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      # site-pc push로 시작해도 코드는 main에서 받는다 (site-pc에는 화면 파일만 있다)
       - uses: actions/checkout@v4
-        with:
-          ref: main
 
       - name: PC가 올린 화면 받기
         run: |
@@ -60,8 +61,8 @@ jobs:
 
       - name: 시세 수집
         id: collect
-        # PC가 화면을 올린 push 때는 이미 최신이므로 느린 클라우드 수집을 건너뛰고 바로 배포한다
-        if: github.event_name != 'push'
+        # PC가 화면을 올리고 시작시킨 실행은 이미 최신이므로 느린 클라우드 수집을 건너뛰고 바로 배포한다
+        if: github.event.inputs.pc_only != 'true'
         continue-on-error: true  # 클라우드 수집이 막혀도 PC가 올린 화면(site_pc)으로 배포한다
         env:
           API_KEY: ${{ secrets.API_KEY }}
@@ -89,7 +90,9 @@ jobs:
           TZ: Asia/Seoul
         run: |
           # 클라우드 수집이 실패해도 지난번 DB가 있으면 그걸로 화면을 만든다 (새 화면 코드라도 나가게)
-          if [ "${{ steps.collect.outcome }}" = "success" ] || [ -f data/prices.db ]; then python export_static.py --out site || true; fi
+          if [ "${{ github.event.inputs.pc_only }}" != "true" ] && { [ "${{ steps.collect.outcome }}" = "success" ] || [ -f data/prices.db ]; }; then
+            python export_static.py --out site || true
+          fi
           # PC가 올린 화면이 클라우드 것보다 최신이거나(같은 날짜면 PC 자료가 더 완전) 클라우드 수집이 실패했으면 PC 화면을 쓴다
           date_of() { python -c "import json,sys;print(json.load(open(sys.argv[1],encoding='utf-8'))['date'])" "$1" 2>/dev/null || echo 0000-00-00; }
           PC=$(date_of site_pc/data/simple.json); CLOUD=$(date_of site/data/simple.json)
