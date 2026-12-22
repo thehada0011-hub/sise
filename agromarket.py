@@ -254,16 +254,17 @@ def push_fallback(message: str = "통합홈페이지 예비 자료 갱신", path
 SITE_BRANCH = "site-pc"
 
 
-def push_site(site_dir, message: str = "PC 화면 갱신") -> None:
+def push_site(site_dir, message: str = "PC 화면 갱신") -> bool:
     """PC에서: export_static로 만든 앱 화면(시세 자료 포함)을 GitHub의 배포 전용 브랜치(site-pc)에 덮어써 올린다.
     main 브랜치와 작업 폴더는 건드리지 않고, 매번 이력 없는 커밋 하나로 강제 push해 저장소가 계속 커지지 않게 한다.
-    site-pc에 push되면 daily.yml이 그 화면을 바로 GitHub Pages로 배포한다."""
+    올렸으면 True. 배포는 그다음 main에 fallback/last_trigger.txt를 올리면 시작된다 (collector.main).
+    gh 명령은 예약 작업에서 로그인 정보를 못 읽어 실패하므로 쓰지 않는다."""
     import os
     import subprocess
     from pathlib import Path
     site_dir = Path(site_dir)
     if os.environ.get("GITHUB_ACTIONS") or not (site_dir / "data" / "simple.json").exists():
-        return
+        return False
     index = c.BASE_DIR / ".git" / "site-pc.index"
     index.unlink(missing_ok=True)
     env = {**os.environ, "GIT_INDEX_FILE": str(index)}
@@ -281,15 +282,9 @@ def push_site(site_dir, message: str = "PC 화면 갱신") -> None:
     index.unlink(missing_ok=True)
     if r.returncode:
         log.error("앱 화면 올리기 실패: %s", r.stderr.strip()[:300])
-        return
+        return False
     log.info("앱 화면을 GitHub(%s)에 올렸습니다", SITE_BRANCH)
-    # site-pc push만으로는 배포가 시작되지 않으므로 main의 배포를 직접 시작시킨다
-    r = subprocess.run(["gh", "workflow", "run", "daily.yml", "--ref", "main", "-f", "pc_only=true"],
-                       cwd=c.BASE_DIR, capture_output=True, text=True, encoding="utf-8")
-    if r.returncode:
-        log.error("배포 시작 실패 (gh workflow run): %s", (r.stderr or r.stdout).strip()[:300])
-    else:
-        log.info("GitHub 배포를 시작했습니다 (PC 화면)")
+    return True
 
 
 def main() -> None:

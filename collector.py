@@ -623,16 +623,19 @@ def main() -> None:
         # 클라우드 수집이 막혀도 앱이 갱신되도록 PC 자료로 앱 화면(site_pc)까지 만들어 같이 올린다.
         import agromarket
         import export_static
-        (agromarket.FALLBACK_DIR / "last_trigger.txt").write_text(
-            f"PC 수집 완료 {datetime.now():%Y-%m-%d %H:%M}\n", encoding="utf-8")
+        built = False
         try:
             export_static.build(BASE_DIR / "site_pc")
+            built = True
         except Exception as e:  # 화면 만들기가 실패해도 수집 결과는 그대로 둔다
             log.error("PC 앱 화면 만들기 실패: %s", e)
         # 예비 자료(fallback)는 main에, 화면(시세 자료 포함)은 배포 전용 브랜치 site-pc에 올린다.
         # site_pc를 main에 올리면 .gitignore의 data/ 때문에 시세 자료가 빠져 배포가 안 됐다.
+        # 화면이 먼저 올라간 뒤에만 표시 파일을 바꾼다: main에 이 파일이 올라가는 순간 배포가 시작된다 (daily.yml).
+        if built and agromarket.push_site(BASE_DIR / "site_pc", f"PC 화면 {datetime.now():%Y-%m-%d %H:%M}"):
+            (agromarket.FALLBACK_DIR / "last_trigger.txt").write_text(
+                f"PC 수집 완료 {datetime.now():%Y-%m-%d %H:%M}\n", encoding="utf-8")
         agromarket.push_fallback("PC 수집 완료 -> 예비 자료 갱신", paths=("fallback",))
-        agromarket.push_site(BASE_DIR / "site_pc", f"PC 화면 {datetime.now():%Y-%m-%d %H:%M}")
 
 
 def prune(conn: sqlite3.Connection, keep_days: int) -> None:

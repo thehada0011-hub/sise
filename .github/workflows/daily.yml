@@ -10,8 +10,11 @@ on:
     - cron: "0 9 * * *"   # 한국 시간 18:00
     - cron: "0 13 * * *"  # 한국 시간 22:00
   # PC가 수집을 마치고 화면(시세 자료 포함)을 배포 전용 브랜치 site-pc에 올린 뒤
-  # `gh workflow run daily.yml --ref main -f pc_only=true` 로 이 실행을 직접 시작한다 (agromarket.push_site).
-  # (site-pc push로는 시작되지 않는다: 그 브랜치에는 이 설정 파일이 없고, Pages 배포는 main에서만 된다)
+  # main에 fallback/last_trigger.txt를 올리면 PC 화면을 바로 배포한다 (collector.main).
+  # (site-pc push로는 시작되지 않는다: 그 브랜치에는 이 설정 파일이 없다)
+  push:
+    branches: [main]
+    paths: ["fallback/last_trigger.txt"]
   workflow_dispatch:
     inputs:
       pc_only:
@@ -62,7 +65,7 @@ jobs:
       - name: 시세 수집
         id: collect
         # PC가 화면을 올리고 시작시킨 실행은 이미 최신이므로 느린 클라우드 수집을 건너뛰고 바로 배포한다
-        if: github.event.inputs.pc_only != 'true'
+        if: github.event_name != 'push' && github.event.inputs.pc_only != 'true'
         continue-on-error: true  # 클라우드 수집이 막혀도 PC가 올린 화면(site_pc)으로 배포한다
         env:
           API_KEY: ${{ secrets.API_KEY }}
@@ -90,12 +93,13 @@ jobs:
           TZ: Asia/Seoul
         run: |
           # 클라우드 수집이 실패해도 지난번 DB가 있으면 그걸로 화면을 만든다 (새 화면 코드라도 나가게)
-          if [ "${{ github.event.inputs.pc_only }}" != "true" ] && { [ "${{ steps.collect.outcome }}" = "success" ] || [ -f data/prices.db ]; }; then
+          if [ "${{ github.event_name }}" != "push" ] && [ "${{ github.event.inputs.pc_only }}" != "true" ] && { [ "${{ steps.collect.outcome }}" = "success" ] || [ -f data/prices.db ]; }; then
             python export_static.py --out site || true
           fi
-          # PC가 올린 화면이 클라우드 것보다 최신이거나(같은 날짜면 PC 자료가 더 완전) 클라우드 수집이 실패했으면 PC 화면을 쓴다
-          date_of() { python -c "import json,sys;print(json.load(open(sys.argv[1],encoding='utf-8'))['date'])" "$1" 2>/dev/null || echo 0000-00-00; }
+          # 경매 날짜가 더 최신인 쪽, 같은 날짜면 더 늦게 받은 쪽(updated)을 쓴다. 클라우드 수집이 실패했으면 날짜만 견준다.
+          date_of() { python -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));print(d['date']+' '+(d.get('updated') or ''))" "$1" 2>/dev/null || echo 0000-00-00; }
           PC=$(date_of site_pc/data/simple.json); CLOUD=$(date_of site/data/simple.json)
+          if [ "${{ steps.collect.outcome }}" != "success" ]; then CLOUD=${CLOUD%% *}; fi
           echo "PC 화면 $PC / 클라우드 화면 $CLOUD"
           if [ -d site_pc ] && [[ "$PC" > "$CLOUD" || "$PC" == "$CLOUD" ]]; then rm -rf site; cp -r site_pc site; echo "PC 화면으로 배포"; fi
           test -f site/data/simple.json
