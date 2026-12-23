@@ -570,11 +570,14 @@ window.addEventListener("hashchange", route);
 async function viewHome() {
   $("title").textContent = "오늘공판";
   const favs = getFavs();
-  const actions = `<div class="home-actions">
-      ${speechSupported
-        ? `<button class="tile" id="bigMic">${ICON.mic}시세 검색<small>눌러서 말씀하세요</small></button>`
-        : `<button class="tile" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>`}
+  // 음성 인식이 없는 곳(안드로이드 앱 등)에서는 같은 버튼이 두 개 나오지 않게 하나만 넓게 보여 준다
+  const actions = speechSupported
+    ? `<div class="home-actions">
+      <button class="tile" id="bigMic">${ICON.mic}시세 검색<small>눌러서 말씀하세요</small></button>
       <button class="tile" data-go="#/search">${ICON.search}글자로 찾기<small>품목 이름 적기</small></button>
+    </div>`
+    : `<div class="home-actions" style="grid-template-columns:1fr">
+      <button class="tile" style="flex-direction:row;min-height:4.5rem" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>
     </div>`;
   const reg = myRegions().map(regionName).join("·");
   const render = (list) => {
