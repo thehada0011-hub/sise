@@ -187,6 +187,9 @@ def build(out: Path) -> None:
                 written += 1
         if written:
             regions.append(reg)
+            # 첫 화면 '출하번호로 찾기': 찾을 때만 받는 지역별 출하 목록 (품목 화면이 있는 것만)
+            ships = [s for s in dashboard.region_ships(reg["code"], simple["date"]) if s[2] in files]
+            write_json(out / "data" / "ships" / f"{reg['code']}.json", ships)
     simple["regions"] = regions
     write_json(out / "data" / "simple.json", simple)
 

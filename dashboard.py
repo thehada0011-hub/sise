@@ -547,6 +547,27 @@ def region_locals(region: str, wanted: list[tuple[dict, str]]) -> list[dict | No
     return result
 
 
+def region_ships(region: str, latest: str) -> list[list]:
+    """첫 화면 '출하번호로 찾기'용: 지역의 최근 출하를 한 줄씩.
+
+    [출하번호, 날짜, 품목, 품종, 단위, 시장, 법인, 산지, 첫 낙찰 시각, [[상자 수, 낙찰가], ...]] (최근 날짜부터)
+    """
+    from datetime import timedelta
+    lo = (date.fromisoformat(latest) - timedelta(days=LOTS_WINDOW)).isoformat()
+    out = [[spm, d, item, variety, unit, market, corp, origin, t, lots]
+           for (item, variety, unit, market, corp), days in region_lots(region, lo, latest).items()
+           for d, ships in days.items() for origin, spm, t, lots in ships if spm]
+    return sorted(out, key=lambda x: x[1], reverse=True)
+
+
+def api_ships(q: dict) -> list[list]:
+    region = q.get("region", "")
+    if region not in REGIONS:
+        raise ValueError("없는 지역입니다.")
+    latest = api_simple({})["date"]
+    return region_ships(region, latest) if latest else []
+
+
 ROUTES = {
     "/api/meta": api_meta,
     "/api/summary": api_summary,
@@ -555,6 +576,7 @@ ROUTES = {
     "/api/watch": api_watch,
     "/api/simple": api_simple,
     "/api/item": api_item,
+    "/api/ships": api_ships,
 }
 
 
