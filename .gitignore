@@ -14,3 +14,7 @@ app/node_modules/
 app/release/
 # PC 화면은 배포 전용 브랜치 site-pc에 따로 올린다 (agromarket.push_site)
 site_pc/
+# 앱 서명 키와 비밀번호: 절대 올리지 않는다
+*.jks
+*.keystore
+keystore.properties
