@@ -50,7 +50,7 @@
   svg { display: block; }
   button { transition: transform .12s ease-out; }
   button:active:not(:disabled) { transform: scale(.98); }
-  @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } .pulse { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
   :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 
   /* 위쪽 줄 */
@@ -66,16 +66,15 @@
     background: transparent; color: var(--on-brand); font-weight: 800; font-size: 1.1rem; line-height: 1.1; padding: 4px 8px; }
   .size-btn small { display: block; font-size: 0.875rem; white-space: nowrap; font-weight: 600; }
 
-  .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .home-actions { display: grid; }
   /* 새 첫 화면: 날짜 → 즐겨찾기 카드 → 아래에 붙은 초록 검색 판 */
   .home-date { font-size: 1.2rem; font-weight: 700; color: var(--green); text-align: center; padding: 14px 0 10px; }
   .home-favs { padding-bottom: 12px; }
   /* 첫 화면은 늘 화면 한 장 높이: 즐겨찾기가 적어도 검색 판은 맨 아래에 (위쪽 줄 높이·아래 여백 24px을 뺀 높이) */
-  .homewrap { display: flex; flex-direction: column;
+  .homewrap { display: flex; flex-direction: column; box-sizing: border-box; padding-bottom: calc(4.5rem + 16px);
     min-height: calc(100vh - max(4.5rem, 3.5rem + 20px) - env(safe-area-inset-top) - 24px - env(safe-area-inset-bottom));  /* 옛 안드로이드용 */
     min-height: calc(100dvh - max(4.5rem, 3.5rem + 20px) - env(safe-area-inset-top) - 24px - env(safe-area-inset-bottom)); }
   .homewrap .home-favs { flex: 1; }
-  .poph { margin: 4px 2px 10px; }
   /* 요즘 시세 흐름 */
   .mood { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 12px 14px 10px; margin-bottom: 12px; }
   .mhead { font-size: 1rem; font-weight: 700; color: var(--ink2); }
@@ -91,11 +90,12 @@
   .rtag { font-size: 0.875rem; font-weight: 800; margin-top: 3px; padding: 1px 6px; border-radius: 6px; display: inline-block; }
   .rtag.hi { color: var(--up); background: var(--up-bg); } .rtag.lo { color: var(--down); background: var(--down-bg); }
   .popnote { font-size: 1.05rem; color: var(--ink2); text-align: center; padding: 12px 8px 0; }
-  /* 검색 판: 네 모서리 모두 둥근 독립 판. 내용이 짧으면 즐겨찾기 아래, 길면 화면 바닥에서 살짝 띄워 붙는다 */
-  .home-bar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 4px 0 0; padding: 12px;
-    background: var(--brand); border-radius: var(--r); box-shadow: 0 6px 20px var(--shadow); }
-  .home-bar .tile { min-height: 6.5rem; }
-  /* 초록 판과 같은 계열: 마이크 원처럼 밝은 반투명 초록 + 흰 글씨 */
+  /* 검색 판: 화면 맨 아래에 늘 고정. 맨 끝 글이 가리지 않게 .homewrap 아래를 비워 둔다 */
+  .home-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--brand);
+    border-radius: var(--r) var(--r) 0 0; box-shadow: 0 -4px 16px var(--shadow); }
+  .home-bar .tile { flex-direction: row; gap: 10px; min-height: 4.5rem; }
+  /* 초록 판과 같은 계열: 밝은 반투명 초록 + 흰 글씨 */
   .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 7rem;
     border: 2px solid rgba(255,255,255,.45); border-radius: var(--r); background: rgba(255,255,255,.14); color: var(--on-brand);
     font-size: 1.35rem; font-weight: 800; }
@@ -309,19 +309,6 @@
   .loading { text-align: center; color: var(--ink2); font-size: 1.3rem; padding: 60px 10px; }
 
   /* 듣는 중 화면 */
-  .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: none; flex-direction: column;
-    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
-  .sheet.open { display: flex; }
-  .sheet .inner { width: 100%; max-width: 560px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
-  .sheet .msg { font-size: 1.9rem; font-weight: 800; text-align: center; margin: 4vh 0 8px; line-height: 1.3; }
-  .sheet .hint { font-size: 1.25rem; color: var(--ink2); text-align: center; }
-  .sheet .heard { font-size: 1.3rem; text-align: center; margin: 8px 0; color: var(--ink2); }
-  .pulse { width: 10rem; height: 10rem; border-radius: 50%; background: var(--brand); margin: 10vh auto 0; display: grid; place-items: center; color: var(--on-brand);
-    animation: pulse 1.4s ease-out infinite; }
-  .pulse svg { width: 4.5rem; height: 4.5rem; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(31,94,44,.45); } 100% { box-shadow: 0 0 0 2.4rem rgba(31,94,44,0); } }
-  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
-  .sheet .actions { margin-top: auto; display: grid; gap: 12px; padding-top: 20px; }
   .btn { min-height: 4.25rem; border-radius: var(--rc); font-size: 1.4rem; font-weight: 800; border: 2px solid var(--ink); background: var(--card); color: var(--ink); }
   .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 </style>
@@ -336,20 +323,13 @@
 </div></div>
 <div class="wrap"><main id="view"><div class="loading">불러오는 중…</div></main></div>
 
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-live="polite">
-  <div class="inner" id="sheetInner"></div>
-</div>
-
 <script>
 const $ = (id) => document.getElementById(id);
 const won = (v) => v == null ? "-" : Math.round(v).toLocaleString("ko-KR");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const synth = window.speechSynthesis;
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const speechSupported = !!Recognition;
 
 const ICON = {
-  mic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>`,
   speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`,
   star: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`,
   search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>`,
@@ -453,14 +433,6 @@ function vsNational(local, national) {
   return { cls: diff > 0 ? "up" : "down", text: `전국 평균보다 ${Math.abs(diff).toLocaleString("ko-KR")}원 ${word}`, say: `전국 평균보다 ${Math.abs(diff)}원 ${word}.` };
 }
 
-function speech(name, r, date) {
-  const label = [name, hasVariety(r, name) ? r.variety : ""].filter(Boolean).join(" ");
-  const unit = r.unit ? r.unit.replace("kg", "킬로").replace(/(\d)g$/, "$1그램") + " 기준, " : "";
-  const when = date && date !== base?.date ? `${dayText(date)} 경매, ` : "";
-  const local = (r.locals || []).filter((x) => x.loc)
-    .map((x) => ` ${x.name}는 평균 ${round100(x.loc.avg)}원으로 ${vsNational(x.loc.avg, r.avg).say}`).join("");
-  return `${label}, ${when}${unit}전국 평균 ${round100(r.avg)}원입니다. ${changeInfo(r.avg, r.prev_avg).say}${local}`;
-}
 
 let koVoice = null;
 const pickVoice = () => { koVoice = synth.getVoices().find((v) => v.lang?.startsWith("ko")) || null; };
@@ -522,20 +494,7 @@ async function getItem(name) {
   return { ...data, rows };
 }
 
-// 말하거나 적은 문장에서 가장 길게 일치하는 품목·품종을 찾는다 ("방울토마토"가 "토마토"보다 우선)
 const norm = (s) => String(s || "").replace(/\s+/g, "");
-function findName(text) {
-  const t = norm(text);
-  let best = null, bestLen = 0;
-  for (const n of base.names) {
-    for (const [name, variety] of [[n.item, n.variety], [n.item, null]]) {
-      const key = norm(variety || name);
-      if (key && t.includes(key) && key.length > bestLen) { best = { item: name, variety }; bestLen = key.length; }
-    }
-  }
-  return best;
-}
-
 /* ---------------- 화면 이동 (갤럭시 뒤로가기 버튼으로 돌아갈 수 있게 주소 뒤 #로) ---------------- */
 const go = (hash) => { location.hash = hash; };
 const itemHash = (item, variety, unit) => {
@@ -546,11 +505,9 @@ const itemHash = (item, variety, unit) => {
 };
 $("backBtn").addEventListener("click", () => go("#/"));
 
-let autoSpeak = false;
 let renderSeq = 0;  // 화면을 옮길 때마다 1씩 늘어남: 늦게 도착한 옛 화면 자료가 새 화면을 덮지 않게
 function route() {
   renderSeq++;
-  closeSheet();
   synth?.cancel();
   window.scrollTo(0, 0);
   const h = location.hash.slice(1) || "/";
@@ -566,18 +523,12 @@ function route() {
 window.addEventListener("hashchange", route);
 
 /* ---------------- 첫 화면 ---------------- */
-// 첫 화면: 위에는 즐겨찾기 품목 시세를 바로 나열하고, 아래 초록 판에 말로 찾기·글자로 찾기
+// 첫 화면: 위에는 즐겨찾기 품목 시세를 바로 나열하고, 맨 아래에 시세 검색 버튼
 async function viewHome() {
   $("title").textContent = "오늘공판";
   const favs = getFavs();
-  // 음성 인식이 없는 곳(안드로이드 앱 등)에서는 같은 버튼이 두 개 나오지 않게 하나만 넓게 보여 준다
-  const actions = speechSupported
-    ? `<div class="home-actions">
-      <button class="tile" id="bigMic">${ICON.mic}시세 검색<small>눌러서 말씀하세요</small></button>
-      <button class="tile" data-go="#/search">${ICON.search}글자로 찾기<small>품목 이름 적기</small></button>
-    </div>`
-    : `<div class="home-actions" style="grid-template-columns:1fr">
-      <button class="tile" style="flex-direction:row;min-height:4.5rem" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>
+  const actions = `<div class="home-actions">
+      <button class="tile" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>
     </div>`;
   const reg = myRegions().map(regionName).join("·");
   const render = (list) => {
@@ -588,14 +539,11 @@ async function viewHome() {
       ${staleNotice()}
       <div class="home-favs">${list}${aboutHtml()}</div>
       <div class="home-bar">${actions}</div></div>`;
-    $("bigMic")?.addEventListener("click", listen);
   };
-  render(`<div class="loading">${favs.length ? "즐겨찾기" : "요즘 많이 거래되는 품목"} 시세를 불러오는 중…</div>`);
-  // 즐겨찾기가 없으면(처음 온 사람) 빈 화면 대신 요즘 거래 많은 품목을 바로 보여 준다
+  render(favs.length ? `<div class="loading">즐겨찾기 시세를 불러오는 중…</div>` : "");
   // 시세 흐름 칸: 즐겨찾기가 있으면 내 품목 아래, 없으면(처음 온 사람) 맨 위
   const cards = favs.length ? await favCards(favs, true) + `<div style="margin-top:12px">${moodCard()}</div>`
-    : `${moodCard()}<h3 class="poph">요즘 많이 거래되는 품목</h3>${await favCards(await popularItems(6), true)}
-       <div class="popnote">품목을 눌러 <b>☆ 즐겨찾기</b>를 누르면 여기에 내 품목만 모여요.</div>`;
+    : `${moodCard()}<div class="popnote">아래 <b>시세 검색</b>으로 품목을 찾아 <b>☆ 즐겨찾기</b>를 누르면<br>여기에 내 품목 시세가 모여요.</div>`;
   if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
   $("view").querySelector(".home-favs").innerHTML = cards + aboutHtml();
 }
@@ -630,21 +578,6 @@ function rangeTag(r) {
   if (hi <= lo) return "";
   const pos = (r.avg - lo) / (hi - lo);
   return pos >= 0.8 ? `<div class="rtag hi">두 달 중 높은 편</div>` : pos <= 0.2 ? `<div class="rtag lo">두 달 중 낮은 편</div>` : "";
-}
-
-// 최근 30일 거래 금액이 큰 품목·종류 n개 (base.names는 이미 금액 순) → 그 종류에서 거래가 가장 많은 단위로
-async function popularItems(n) {
-  const out = [];
-  for (const nm of base.names) {
-    if (out.length >= n) break;
-    if (out.some((o) => o.item === nm.item)) continue;  // 같은 품목은 한 번만
-    const d = await getItem(nm.item).catch(() => null);
-    const rows = (d?.rows || []).filter((x) => (x.variety || "") === (nm.variety || ""));
-    if (!rows.length) continue;
-    const r = rows.reduce((a, b) => ((b.amount || 0) > (a.amount || 0) ? b : a));
-    out.push({ item: nm.item, variety: r.variety, unit: r.unit });
-  }
-  return out;
 }
 
 // "오후 6시에 받은 숫자 · " 처럼 언제 받은 시세인지 (경매일과 다른 날에 받았으면 날짜도)
@@ -967,7 +900,6 @@ async function viewItem(name, variety, unit) {
     say(on ? "즐겨찾기에 넣었어요." : "즐겨찾기에서 뺐어요.");
   });
   $("mktPanel").addEventListener("click", (e) => { if (e.target.id === "moreMkt") $("mktPanel").innerHTML = `<div class="panel">${marketList(r.markets)}</div>`; });
-  if (autoSpeak) { autoSpeak = false; say(speech(name, r, data.date)); }
 }
 
 /* ---------------- 즐겨찾기 ---------------- */
@@ -1018,7 +950,7 @@ async function favCards(favs, compact = false) {
 
 /* ---------------- 검색 ---------------- */
 function viewSearch() {
-  $("title").textContent = "글자로 찾기";
+  $("title").textContent = "시세 검색";
   $("view").innerHTML = `
     <div class="searchbox"><input id="q" type="search" placeholder="품목 이름 (예: 사과)" autocomplete="off" aria-label="품목 이름"></div>
     <div id="results"><div class="empty">찾으실 품목 이름을<br>적어 주세요</div></div>`;
@@ -1071,62 +1003,6 @@ document.addEventListener("input", (e) => {
   if (!e.target.matches(".lfind")) return;
   const t = norm(e.target.value);
   e.target.closest(".pane").querySelectorAll(".ship").forEach((s) => { s.hidden = t && !norm(s.dataset.find).includes(t); });
-});
-
-/* ---------------- 말로 물어보기 ---------------- */
-let rec = null;
-function sheet(html) { $("sheetInner").innerHTML = html; $("sheet").classList.add("open"); }
-function closeSheet() { rec?.abort(); $("sheet").classList.remove("open"); }
-
-function listen() {
-  if (!speechSupported) return go("#/search");
-  synth?.cancel();
-  rec?.abort();
-  rec = new Recognition();
-  rec.lang = "ko-KR";
-  rec.interimResults = false;
-  rec.maxAlternatives = 3;
-  let done = false;
-  const fail = (error, heard) => {
-    done = true;
-    const denied = error === "not-allowed" || error === "service-not-allowed";
-    const msg = heard ? "찾지 못했어요" : denied ? "마이크를 쓸 수 없어요" : "잘 듣지 못했어요";
-    const hint = heard ? "품목 이름만 또박또박<br>다시 말씀해 주세요"
-      : denied ? "휴대폰 설정에서 마이크를 허용해 주세요.<br>글자로도 찾을 수 있어요."
-      : "조용한 곳에서 휴대폰을 입 가까이 대고<br>다시 말씀해 주세요";
-    sheet(`<div class="msg" style="margin-top:12vh">${msg}</div>
-      ${heard ? `<div class="heard">“${esc(heard)}”(이)라고 들었어요</div>` : ""}
-      <div class="hint">${hint}</div>
-      <div class="actions">
-        ${denied ? "" : `<button class="btn primary" data-act="again">다시 말하기</button>`}
-        <button class="btn" data-act="type">글자로 찾기</button>
-        <button class="btn" data-act="close">닫기</button>
-      </div>`);
-    if (heard) say("찾지 못했어요. 품목 이름을 다시 말씀해 주세요.");
-  };
-  rec.onresult = (e) => {
-    done = true;
-    const alts = [...e.results[0]].map((a) => a.transcript);
-    const hit = alts.map(findName).find(Boolean);
-    if (!hit) return fail("no-match", alts[0]);
-    closeSheet();
-    autoSpeak = true;
-    go(itemHash(hit.item, hit.variety));
-  };
-  rec.onerror = (e) => { if (e.error !== "aborted") fail(e.error); else done = true; };
-  rec.onend = () => { if (!done && $("sheet").classList.contains("open")) fail("no-speech"); };
-  sheet(`<div class="pulse">${ICON.mic}</div>
-    <div class="msg">듣고 있어요</div>
-    <div class="hint">“사과 시세”처럼<br>품목 이름을 말씀해 주세요</div>
-    <div class="actions"><button class="btn" data-act="close">그만두기</button></div>`);
-  try { rec.start(); } catch { closeSheet(); go("#/search"); }
-}
-
-$("sheet").addEventListener("click", (e) => {
-  const act = e.target.closest("[data-act]")?.dataset.act;
-  if (act === "close") closeSheet();
-  if (act === "again") listen();
-  if (act === "type") { closeSheet(); go("#/search"); }
 });
 
 /* ---------------- 시작 ---------------- */
