@@ -264,19 +264,7 @@
   .ldays { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
   .lday { flex: none; min-height: 2.4rem; padding: 0 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font: inherit; font-size: 1rem; font-weight: 800; color: var(--ink2); }
   .lday.on { border-color: var(--ink); color: var(--ink); }
-  .lmine { display: block; margin: 4px 0 10px; padding: 12px 14px 14px; border: 2px solid var(--local-dark); border-radius: var(--rc); background: var(--bg); }
-  .lmine b { display: block; font-size: 1.25rem; font-weight: 900; color: var(--local-dark); }
-  .lmine span { display: block; font-size: 1rem; color: var(--ink2); margin: 2px 0 8px; }
-  .lmine .mrow { display: flex; gap: 8px; margin-top: 8px; }
-  .lmine .mrow .lfind { flex: 1; min-width: 0; width: auto; }
-  .lmine .mrow button { flex: none; min-height: 3.5rem; padding: 0 18px; border: 0; border-radius: var(--rc); background: var(--local-dark); color: var(--card); font: inherit; font-size: 1.25rem; font-weight: 800; }
-  .home-find { margin: 0 0 12px; }
-  .shipcard { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: var(--rc); padding: 12px 14px; margin-bottom: 10px; }
-  .shipcard .sname { font-size: 1.3rem; font-weight: 900; }
-  .shipcard .sname small { font-size: 1rem; font-weight: 600; color: var(--ink2); margin-left: 4px; }
-  .shipcard .lot b { font-size: 1.25rem; }
-  .shipday { font-size: 1.15rem; font-weight: 800; margin: 16px 2px 8px; }
-  .lfind { width: 100%; min-height: 3.5rem; font: inherit; font-size: 1.3rem; font-weight: 700; padding: 8px 12px; border: 2px solid var(--local-dark); border-radius: var(--rc); background: var(--card); color: var(--ink); }
+  .lfind { width: 100%; min-height: 3rem; font: inherit; font-size: 1.05rem; padding: 8px 12px; margin: 2px 0 8px; border: 2px solid var(--line); border-radius: var(--rc); background: var(--card); color: var(--ink); }
   .lfound { font-size: 1.1rem; font-weight: 800; color: var(--local-dark); padding: 6px 0; }
   .lfound.none { color: var(--ink2); }
   .ship[hidden], .lfound[hidden] { display: none; }
@@ -481,8 +469,8 @@ async function getJSON(url) {
 const STATIC_DATA = false; // export_static.py가 true로 바꿔서 내보낸다
 const URLS = STATIC_DATA
   ? { simple: "data/simple.json", item: (n) => base.files?.[n] && `data/items/${base.files[n]}`,
-      local: (n, code) => base.files?.[n] && `data/r/${code}/${base.files[n]}`, ships: (code) => `data/ships/${code}.json` }
-  : { simple: "/api/simple", item: (n, code) => `/api/item?name=${encodeURIComponent(n)}&region=${code || ""}`, ships: (code) => `/api/ships?region=${code}` };
+      local: (n, code) => base.files?.[n] && `data/r/${code}/${base.files[n]}` }
+  : { simple: "/api/simple", item: (n, code) => `/api/item?name=${encodeURIComponent(n)}&region=${code || ""}` };
 
 // 품목 자료(전국)와 지역 상세를 따로 받아 둔다. 지역 상세는 품목 줄 순서와 같은 목록이다.
 // 인터넷 사이트: 지역별 파일 data/r/{지역}/… · PC 대시보드: /api/item?region=지역 의 줄마다 local
@@ -540,7 +528,6 @@ function route() {
   if (path === "/fav") return viewFav();
   if (path === "/search") return viewSearch();
   if (path === "/region") return viewRegion();
-  if (path === "/ship") return viewShip(params.get("q") || "", params.get("all") === "1");
   viewHome();
 }
 window.addEventListener("hashchange", route);
@@ -560,7 +547,6 @@ async function viewHome() {
         <button class="hreg" data-go="#/region">내 지역 <b>${reg ? esc(reg) : "안 고름"}</b><small>바꾸기 ›</small></button>
       </div>
       ${staleNotice()}
-      <div class="home-find">${shipForm("", "", true)}</div>
       <div class="home-favs">${list}${aboutHtml()}</div>
       <div class="home-bar">${actions}</div></div>`;
   };
@@ -805,9 +791,8 @@ function lotsPane(lots, days) {
       </div>`).join("")}
     </div>`;
   };
-  // 농가가 가장 궁금한 것: 내 물건이 얼마에 팔렸는지. 출하번호나 산지를 적으면 내 출하만 남는다
-  return `<label class="lmine"><b>내 물건, 얼마에 팔렸을까?</b><span>출하번호나 산지(예: 수북면)를 적어 보세요</span>
-      <input class="lfind" type="search" placeholder="출하번호 적기" autocomplete="off" aria-label="출하번호나 산지로 내 가격 찾기"></label>
+  // 낙찰가는 공판장이 문자로도 알려 주므로 찾기 칸은 작게만 둔다
+  return `<input class="lfind" type="search" placeholder="출하번호·산지로 찾기" autocomplete="off" aria-label="출하번호나 산지로 찾기">
     ${days.length > 1 ? `<div class="ldays">${days.map((d, i) => `<button class="lday ${i ? "" : "on"}" type="button" data-lday="${d}">${shortDay(d)}</button>`).join("")}</div>` : ""}
     ${days.map(day).join("")}`;
 }
@@ -860,7 +845,7 @@ function localSection({ loc, name: region, color }, r, nationalDate) {
           <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
           <div class="pr"><small>평균</small>${won(c.avg)}원</div>
         </div>
-        <div class="copen">${hasLots ? "눌러서 <b>출하번호로 내 가격 찾기</b>" : "눌러서 자세히 보기"} ▾</div>
+        <div class="copen">눌러서 ${hasLots ? "낙찰 내역·" : ""}자세히 보기 ▾</div>
       </button>
       <div class="cdetail">
         ${corpTabs(c)}
@@ -879,7 +864,7 @@ function localSection({ loc, name: region, color }, r, nationalDate) {
 function marketList(markets) {
   if (!markets.length) return `<div class="chart-note">시장별 기록이 없어요.</div>`;
   const sorted = [...markets].sort((a, b) => b.avg - a.avg);
-  return `<div class="gnote" style="padding:2px 2px 6px">시장을 누르면 낙찰 내역이 나와요. <b>출하번호로 내 가격</b>도 찾을 수 있어요.</div>` + sorted.map((m) => `<div class="corp mk" aria-expanded="false" data-mk="${markets.indexOf(m)}">
+  return `<div class="gnote" style="padding:2px 2px 6px">시장을 누르면 낙찰 내역까지 볼 수 있어요.</div>` + sorted.map((m) => `<div class="corp mk" aria-expanded="false" data-mk="${markets.indexOf(m)}">
       <button class="chead" type="button"><div class="mkt">
         <div class="nm">${esc(m.market)}${sorted.length > 1 && m === sorted[0] ? `<span class="tag hi">가장 비쌈</span>` : ""}${sorted.length > 1 && m === sorted.at(-1) ? `<span class="tag lo">가장 쌈</span>` : ""}<small>${esc(m.corp)}</small></div>
         <div class="pr">${won(m.avg)}원<i class="mkv" aria-hidden="true"></i></div></div></button>
@@ -902,7 +887,7 @@ async function viewItem(name, variety, unit) {
   const fav = { item: name, variety: r.variety, unit: r.unit };
   const ch = changeInfo(r.avg, r.prev_avg);
   const others = data.rows.filter((x) => x !== r);
-  // 찾은 종류가 이번 경매에 없으면 다른 종류를 보여주는 것이라고 알린다 (내 물건 가격으로 오해하지 않게)
+  // 찾은 종류가 이번 경매에 없으면 다른 종류를 보여주는 것이라고 알린다
   const swapped = variety && (r.variety !== variety || (unit && r.unit !== unit));
   $("view").innerHTML = `${swapped ? `<div class="notice">${dayText(data.date)} 경매에 <b>${esc(variety)}${unit ? ` ${esc(unit)}` : ""}</b> 거래가 없어서 다른 종류를 보여 드려요.</div>` : ""}
     <div class="item-head">
@@ -1002,60 +987,6 @@ async function favCards(favs, compact = false) {
   }).join("");
 }
 
-/* ---------------- 출하번호로 내 가격 찾기 (첫 화면 → 결과 화면) ---------------- */
-const shipForm = (q, hint, digits) => `<form class="lmine" data-shipform><b>내 물건, 얼마에 팔렸을까?</b>${hint ? `<span>${hint}</span>` : ""}
-    <div class="mrow"><input class="lfind" name="q" type="search" ${digits ? `inputmode="numeric"` : ""} value="${esc(q)}" placeholder="출하번호 적기" autocomplete="off" aria-label="출하번호"><button type="submit">찾기</button></div></form>`;
-document.addEventListener("submit", (e) => {
-  if (!e.target.matches("[data-shipform]")) return;
-  e.preventDefault();
-  const input = e.target.elements.q, q = input.value.trim();
-  if (!q) return input.focus();
-  input.blur();  // 자판을 내려 결과가 가리지 않게
-  const hash = `#/ship?${new URLSearchParams({ q })}`;
-  if (location.hash === hash) route(); else go(hash);
-});
-
-// 번호가 똑같은 출하를 먼저 찾고, 없으면 일부만 맞는 번호나 산지로 찾는다
-const SHIP_MAX = 40;
-function matchShips(list, q) {
-  const t = norm(q).replace(/-/g, ""), no = (s) => String(s[0]).replace(/-/g, "");
-  const exact = list.filter((s) => no(s) === t);
-  if (exact.length) return { hits: exact, exact: true };
-  if (t.length < (/^\d+$/.test(t) ? 3 : 2)) return { hits: [], exact: false };
-  return { hits: list.filter((s) => no(s).includes(t) || norm(s[7]).includes(t)), exact: false };
-}
-async function viewShip(q, all) {
-  $("title").textContent = "내 가격 찾기";
-  const seq = renderSeq, mine = myRegions();
-  const nation = all || !mine.length, codes = nation ? base.regions.map((r) => r.code) : mine;
-  const where = nation ? "전국" : mine.map(regionName).join("·");
-  $("view").innerHTML = `<div style="margin-top:12px">${shipForm(q, "출하번호나 산지(예: 수북면)를 적어 보세요")}</div>
-    <div id="ships"><div class="loading">${esc(where)} 시장에서 찾는 중…</div></div>`;
-  const got = await Promise.allSettled(codes.map((c) => cached(`ship|${c}`, () => getJSON(URLS.ships(c)))));
-  if (seq !== renderSeq) return;
-  const failed = got.filter((g) => g.status === "rejected").length;
-  const { hits, exact } = matchShips(got.flatMap((g) => g.value || []), q);
-  hits.sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
-  const warn = failed ? `<div class="notice">일부 시장 자료를 받지 못했어요. 인터넷을 확인하고 다시 찾아 주세요.</div>` : "";
-  const wider = nation ? "" : `<button class="more-btn" data-go="#/ship?${esc(new URLSearchParams({ q, all: 1 }))}">전국 시장에서 찾기</button>`;
-  if (!hits.length) {
-    $("ships").innerHTML = warn + (failed === codes.length ? "" : `<div class="empty">최근 ${esc(where)} 경매에서<br>“${esc(q)}”(을)를 찾지 못했어요</div>`) + wider;
-    return;
-  }
-  const shown = hits.slice(0, SHIP_MAX);
-  let day = "";
-  $("ships").innerHTML = `${warn}<div class="lfound" role="status">${esc(where)}에서 ${exact ? "" : "비슷한 "}출하 ${hits.length}건을 찾았어요</div>
-    ${hits.length > 1 ? `<div class="gnote">같은 번호를 여러 시장·날짜에서 써요. <b>날짜와 시장, 산지</b>를 확인하세요.</div>` : ""}
-    ${shown.map(([no, d, item, variety, unit, market, corp, origin, t, lots]) => `${d !== day ? `<div class="shipday">${dayText(day = d)}</div>` : ""}
-      <button class="shipcard" type="button" data-go="${esc(itemHash(item, variety, unit))}">
-        <div class="shead"><span class="sname">${esc(shortName(item, variety))}<small>${esc(unit)}</small></span><span>${boxes(lots.reduce((a, l) => a + l[0], 0))}</span></div>
-        <div class="smeta">${esc(market)} ${esc(corp)} · ${esc(t || "")}</div>
-        <div class="smeta">${esc(origin || "산지 모름")} · 출하번호 ${esc(no)}</div>
-        ${lots.map(([n, p]) => `<div class="lot"><span>${boxes(n)}</span><b>${won(p)}원</b></div>`).join("")}
-      </button>`).join("")}
-    ${hits.length > SHIP_MAX ? `<div class="gnote">최근 ${SHIP_MAX}건만 보여 드려요. 번호를 끝까지 적으면 더 정확해요.</div>` : ""}${wider}`;
-}
-
 /* ---------------- 검색 ---------------- */
 function viewSearch() {
   $("title").textContent = "시세 검색";
@@ -1108,7 +1039,7 @@ document.addEventListener("click", (e) => {
 
 // 낙찰 내역 찾기: 산지나 출하번호 일부를 적으면 맞는 출하만 남긴다 (내 물건 찾기)
 document.addEventListener("input", (e) => {
-  if (!e.target.matches(".lfind") || e.target.form) return;  // 첫 화면·결과 화면의 찾기 칸은 [찾기]를 눌러 찾는다
+  if (!e.target.matches(".lfind")) return;
   const t = norm(e.target.value);
   e.target.closest(".pane").querySelectorAll("[data-lpane]").forEach((day) => {
     let n = 0;
