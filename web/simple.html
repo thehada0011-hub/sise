@@ -182,6 +182,9 @@
   .corp[aria-expanded="true"] .copen { display: none; }
   .cdetail { display: none; border-top: 1px solid var(--line); margin-top: 8px; padding: 8px 0 6px; }
   .corp[aria-expanded="true"] .cdetail { display: block; }
+  /* 긴 내역을 보는 동안 화면 아래에 계속 붙어 있는 접기 버튼 */
+  .cclose { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; display: block; width: 100%; min-height: 3.25rem; margin-top: 12px;
+    border: 0; border-radius: var(--rc); background: var(--local-dark); color: var(--card); font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 4px 14px var(--shadow); }
   .dline { display: flex; justify-content: space-between; gap: 8px; font-size: 1.15rem; padding: 4px 0; }
   .dline span { color: var(--ink2); }
   .hdead { font-size: 1.1rem; font-weight: 800; margin: 10px 0 2px; }
@@ -826,7 +829,8 @@ function corpTabs(c) {
     ["hist", "최근 경매", corpDetail(c)],
   ].filter(Boolean);
   return `<div class="tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? "" : "on"}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>
-    ${tabs.map(([k, , html], i) => `<div class="pane ${i ? "" : "on"}" data-pane="${k}">${html}</div>`).join("")}`;
+    ${tabs.map(([k, , html], i) => `<div class="pane ${i ? "" : "on"}" data-pane="${k}">${html}</div>`).join("")}
+    <button class="cclose" type="button">접기 ▴</button>`;
 }
 function localSection({ loc, name: region, color }, r, nationalDate) {
   const dot = `<i class="rdot" style="background:${color}"></i>`;
@@ -1024,6 +1028,15 @@ document.addEventListener("click", (e) => {
   if (head) {
     const corp = head.parentElement;
     corp.setAttribute("aria-expanded", corp.getAttribute("aria-expanded") === "true" ? "false" : "true");
+  }
+  // 아래에 붙어 있는 [접기]: 접은 뒤 보던 카드가 화면 위쪽에 오게 맞춘다 (엉뚱한 곳으로 튀지 않게)
+  const close = e.target.closest(".cclose");
+  if (close) {
+    const corp = close.closest(".corp");
+    corp.setAttribute("aria-expanded", "false");
+    const gap = corp.getBoundingClientRect().top - document.querySelector(".topbar").offsetHeight - 12;
+    if (gap < 0) window.scrollBy(0, gap);
+    corp.querySelector(".chead").focus({ preventScroll: true });
   }
   // 상세 안의 탭(낙찰 내역 / 등급별 / 최근 경매)과 낙찰 날짜 고르기
   const pick = (btn, attr, paneAttr) => {
