@@ -192,7 +192,7 @@ def api_markets(q: dict) -> list[dict]:
     extra, params = market_filter({**q, "market": ""})
     sql = f"""
         SELECT whsl_mrkt_nm AS market, corp_nm AS corp, {WEIGHTED_AVG} AS avg,
-               {LOW} AS low, {HIGH} AS high, SUM(totprc) AS amount
+               {LOW} AS low, {HIGH} AS high, SUM(totprc) AS amount, substr(MIN(whsl_mrkt_cd), 1, 2) AS region
         FROM trades
         WHERE trd_clcln_ymd = ? AND gds_mclsf_nm IS ? AND gds_sclsf_nm IS ? AND {UNIT} = ? {extra}
         GROUP BY 1, 2 ORDER BY avg DESC
@@ -305,7 +305,7 @@ def api_item(q: dict) -> dict:
         out.append({
             **{k: r[k] for k in ("variety", "unit", "avg", "prev_avg", "low", "high", "amount")},
             "trend": [{"date": p["date"], "avg": p["avg"]} for p in trend],
-            "markets": [{k: m[k] for k in ("market", "corp", "avg", "low", "high")} for m in markets],
+            "markets": [{k: m[k] for k in ("market", "region", "corp", "avg", "low", "high")} for m in markets],
             "local": local_detail(key, latest, region) if region else None,
             "grades": national_grades(key, day),
             "sizes": national_sizes(key, day),

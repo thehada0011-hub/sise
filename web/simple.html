@@ -155,6 +155,13 @@
   .mkt .nm small { display: block; font-weight: 500; font-size: 1rem; color: var(--ink2); }
   .mkt .pr { font-weight: 800; font-size: 1.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .mkt .tag { font-size: 0.9rem; font-weight: 700; border-radius: 8px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  /* 다른 지역 시장 줄: 누르면 그 자리에서 상세가 펼쳐진다 */
+  .corp.mk { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; margin: 0; }
+  .corp.mk:last-child { border-bottom: 0; }
+  .corp.mk .mkt { border: 0; }
+  .corp.mk .cdetail { margin: 0 0 10px; }
+  .mkv { display: inline-block; width: .5em; height: .5em; margin: 0 4px .2em 12px; border-right: 3px solid var(--ink2); border-bottom: 3px solid var(--ink2); transform: rotate(45deg); }
+  .corp[aria-expanded="true"] .mkv { transform: rotate(-135deg); margin-bottom: -.05em; }
   .tag.hi { background: var(--up-bg); color: var(--up); }
   .tag.lo { background: var(--down-bg); color: var(--down); }
   .more-btn { width: 100%; min-height: 3.5rem; margin-top: 8px; border: 2px solid var(--ink); border-radius: var(--rc); background: var(--card); font-weight: 800; }
@@ -257,7 +264,13 @@
   .ldays { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
   .lday { flex: none; min-height: 2.4rem; padding: 0 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font: inherit; font-size: 1rem; font-weight: 800; color: var(--ink2); }
   .lday.on { border-color: var(--ink); color: var(--ink); }
-  .lfind { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 2px solid var(--line); border-radius: var(--rc); margin-bottom: 6px; }
+  .lmine { display: block; margin: 4px 0 10px; padding: 12px 14px 14px; border: 2px solid var(--local-dark); border-radius: var(--rc); background: var(--bg); }
+  .lmine b { display: block; font-size: 1.25rem; font-weight: 900; color: var(--local-dark); }
+  .lmine span { display: block; font-size: 1rem; color: var(--ink2); margin: 2px 0 8px; }
+  .lfind { width: 100%; min-height: 3.5rem; font: inherit; font-size: 1.3rem; font-weight: 700; padding: 8px 12px; border: 2px solid var(--local-dark); border-radius: var(--rc); background: var(--card); color: var(--ink); }
+  .lfound { font-size: 1.1rem; font-weight: 800; color: var(--local-dark); padding: 6px 0; }
+  .lfound.none { color: var(--ink2); }
+  .ship[hidden], .lfound[hidden] { display: none; }
   .lsum { font-size: 1rem; color: var(--ink2); margin: 2px 0 6px; }
   .ship { padding: 9px 0; border-bottom: 1px dashed var(--line); }
   .ship:last-child { border-bottom: 0; }
@@ -773,6 +786,7 @@ function lotsPane(lots, days) {
     const total = ships.reduce((s, x) => s + x[3].reduce((a, l) => a + l[0], 0), 0);
     return `<div class="pane ${d === days[0] ? "on" : ""}" data-lpane="${d}">
       <div class="lsum">${dayText(d)} · 출하 ${ships.length}건 · ${boxes(total)} · 낙찰 시각 순</div>
+      <div class="lfound" role="status" hidden></div>
       ${ships.map(([origin, spm, t, list]) => `<div class="ship" data-find="${esc(`${origin} ${spm}`)}">
         <div class="shead"><b>${esc(origin || "산지 모름")}</b><span>${boxes(list.reduce((a, l) => a + l[0], 0))}</span></div>
         <div class="smeta">${esc(t || "")}${spm ? ` · 출하번호 ${esc(spm)}` : ""}</div>
@@ -780,8 +794,10 @@ function lotsPane(lots, days) {
       </div>`).join("")}
     </div>`;
   };
-  return `${days.length > 1 ? `<div class="ldays">${days.map((d, i) => `<button class="lday ${i ? "" : "on"}" type="button" data-lday="${d}">${shortDay(d)}</button>`).join("")}</div>` : ""}
-    <input class="lfind" type="search" placeholder="산지·출하번호로 찾기 (예: 수북면)" aria-label="산지나 출하번호로 찾기">
+  // 농가가 가장 궁금한 것: 내 물건이 얼마에 팔렸는지. 출하번호나 산지를 적으면 내 출하만 남는다
+  return `<label class="lmine"><b>내 물건, 얼마에 팔렸을까?</b><span>출하번호나 산지(예: 수북면)를 적어 보세요</span>
+      <input class="lfind" type="search" placeholder="출하번호 적기" autocomplete="off" aria-label="출하번호나 산지로 내 가격 찾기"></label>
+    ${days.length > 1 ? `<div class="ldays">${days.map((d, i) => `<button class="lday ${i ? "" : "on"}" type="button" data-lday="${d}">${shortDay(d)}</button>`).join("")}</div>` : ""}
     ${days.map(day).join("")}`;
 }
 
@@ -802,6 +818,20 @@ function localSections(r, nationalDate) {
     <button class="more-btn" data-go="#/region">내 지역 고르기</button></div>`;
   return r.locals.map((x) => localSection(x, r, nationalDate)).join("");
 }
+// 법인·공판장 하나의 상세: 낙찰 내역 / 등급별 / 최근 경매 탭 (내 지역 카드와 다른 지역 시장이 같이 쓴다)
+function corpTabs(c) {
+  // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 그날은 등급별 탭을 아예 빼고, 다음 날 정산 자료가 오면 보여준다
+  const grades = mergeGrades(c.grades.filter((g) => g.grade !== "-"));
+  const lotDays = Object.keys(c.lots || {}).sort().reverse();
+  const tabs = [
+    lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays)],
+    grades.length && ["grades", "등급별",
+      grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${boxes(g.boxes)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
+    ["hist", "최근 경매", corpDetail(c)],
+  ].filter(Boolean);
+  return `<div class="tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? "" : "on"}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>
+    ${tabs.map(([k, , html], i) => `<div class="pane ${i ? "" : "on"}" data-pane="${k}">${html}</div>`).join("")}`;
+}
 function localSection({ loc, name: region, color }, r, nationalDate) {
   const dot = `<i class="rdot" style="background:${color}"></i>`;
   if (!loc) return `<h3>${dot}${esc(region)} 시세</h3>
@@ -812,26 +842,17 @@ function localSection({ loc, name: region, color }, r, nationalDate) {
   const SHOW = 3;
   const cards = [...loc.corps].sort((a, b) => (b.boxes || 0) - (a.boxes || 0)).map((c) => {
     const gong = /\(공\)/.test(c.corp);
-    // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 그날은 등급별 탭을 아예 빼고, 다음 날 정산 자료가 오면 보여준다
-    const grades = mergeGrades(c.grades.filter((g) => g.grade !== "-"));
-    const lotDays = Object.keys(c.lots || {}).sort().reverse();
-    const tabs = [
-      lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays)],
-      grades.length && ["grades", "등급별",
-        grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${boxes(g.boxes)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
-      ["hist", "최근 경매", corpDetail(c)],
-    ].filter(Boolean);
+    const hasLots = Object.keys(c.lots || {}).length > 0;
     return `<div class="corp" aria-expanded="false">
       <button class="chead" type="button">
         <div class="ctop">
           <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
           <div class="pr"><small>평균</small>${won(c.avg)}원</div>
         </div>
-        <div class="copen">눌러서 ${lotDays.length ? "낙찰 내역·" : ""}자세히 보기 ▾</div>
+        <div class="copen">${hasLots ? "눌러서 <b>출하번호로 내 가격 찾기</b>" : "눌러서 자세히 보기"} ▾</div>
       </button>
       <div class="cdetail">
-        <div class="tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? "" : "on"}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>
-        ${tabs.map(([k, , html], i) => `<div class="pane ${i ? "" : "on"}" data-pane="${k}">${html}</div>`).join("")}
+        ${corpTabs(c)}
       </div>
     </div>`;
   });
@@ -847,9 +868,11 @@ function localSection({ loc, name: region, color }, r, nationalDate) {
 function marketList(markets) {
   if (!markets.length) return `<div class="chart-note">시장별 기록이 없어요.</div>`;
   const sorted = [...markets].sort((a, b) => b.avg - a.avg);
-  return sorted.map((m) => `<div class="mkt">
-      <div class="nm">${esc(m.market)}${sorted.length > 1 && m === sorted[0] ? `<span class="tag hi">가장 비쌈</span>` : ""}${sorted.length > 1 && m === sorted.at(-1) ? `<span class="tag lo">가장 쌈</span>` : ""}<small>${esc(m.corp)}</small></div>
-      <div class="pr">${won(m.avg)}원</div></div>`).join("");
+  return `<div class="gnote" style="padding:2px 2px 6px">시장을 누르면 낙찰 내역이 나와요. <b>출하번호로 내 가격</b>도 찾을 수 있어요.</div>` + sorted.map((m) => `<div class="corp mk" aria-expanded="false" data-mk="${markets.indexOf(m)}">
+      <button class="chead" type="button"><div class="mkt">
+        <div class="nm">${esc(m.market)}${sorted.length > 1 && m === sorted[0] ? `<span class="tag hi">가장 비쌈</span>` : ""}${sorted.length > 1 && m === sorted.at(-1) ? `<span class="tag lo">가장 쌈</span>` : ""}<small>${esc(m.corp)}</small></div>
+        <div class="pr">${won(m.avg)}원<i class="mkv" aria-hidden="true"></i></div></div></button>
+      <div class="cdetail"></div></div>`).join("");
 }
 
 async function viewItem(name, variety, unit) {
@@ -899,7 +922,25 @@ async function viewItem(name, variety, unit) {
     e.currentTarget.innerHTML = `${ICON.star(on)}<span>${on ? "즐겨찾기 됨" : "즐겨찾기"}</span>`;
     say(on ? "즐겨찾기에 넣었어요." : "즐겨찾기에서 뺐어요.");
   });
-  $("mktPanel").addEventListener("click", (e) => { if (e.target.id === "moreMkt") $("mktPanel").innerHTML = `<div class="panel">${marketList(r.markets)}</div>`; });
+  $("mktPanel").addEventListener("click", (e) => {
+    if (e.target.id === "moreMkt") { $("mktPanel").innerHTML = `<div class="panel">${marketList(r.markets)}</div>`; return; }
+    const card = e.target.closest(".chead")?.closest(".mk");
+    if (card) fillMarket(card, r.markets[card.dataset.mk], name, data.rows.indexOf(r));
+  });
+}
+
+// 다른 지역 시장을 처음 누를 때 그 지역 자료를 받아 상세를 채운다 (펼치고 접는 건 .chead 공통 처리)
+async function fillMarket(card, m, name, rowIndex) {
+  if (card.dataset.state) return;  // 받는 중이거나 이미 채움
+  card.dataset.state = "loading";
+  const box = card.querySelector(".cdetail"), key = `${m.region}|${name}`;
+  box.innerHTML = `<div class="gnote">자세한 내용을 불러오는 중…</div>`;
+  const locs = await cached(key, () => loadLocal(name, m.region)).catch(() => null);
+  const c = locs?.[rowIndex]?.corps.find((x) => x.market === m.market && x.corp === m.corp);
+  if (c) { box.innerHTML = corpTabs(c); card.dataset.state = "done"; return; }
+  if (!locs) itemCache.delete(key);  // 인터넷이 끊겨 못 받았으면 다시 누를 때 새로 받는다
+  box.innerHTML = `<div class="gnote">자세한 내용을 불러오지 못했어요. 접었다가 다시 눌러 주세요.</div>`;
+  card.dataset.state = "";
 }
 
 /* ---------------- 즐겨찾기 ---------------- */
@@ -1002,7 +1043,14 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   if (!e.target.matches(".lfind")) return;
   const t = norm(e.target.value);
-  e.target.closest(".pane").querySelectorAll(".ship").forEach((s) => { s.hidden = t && !norm(s.dataset.find).includes(t); });
+  e.target.closest(".pane").querySelectorAll("[data-lpane]").forEach((day) => {
+    let n = 0;
+    day.querySelectorAll(".ship").forEach((x) => { const hit = !t || norm(x.dataset.find).includes(t); x.hidden = !hit; if (hit) n++; });
+    const msg = day.querySelector(".lfound");
+    msg.hidden = !t;
+    msg.classList.toggle("none", !n);
+    msg.textContent = n ? `찾은 출하 ${n}건` : "이 날짜에는 없어요. 다른 날짜를 눌러 보거나 번호를 확인해 주세요.";
+  });
 });
 
 /* ---------------- 시작 ---------------- */
