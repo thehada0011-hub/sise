@@ -992,6 +992,7 @@ async function favCards(favs, compact = false) {
 }
 
 /* ---------------- 검색 ---------------- */
+const SEARCH_MAX = 60;
 function viewSearch() {
   $("title").textContent = "시세 검색";
   $("view").innerHTML = `
@@ -1002,9 +1003,14 @@ function viewSearch() {
     // '사과 미얀마'처럼 품목과 종류를 같이 적어도(순서·띄어쓰기 상관없이) 찾는다. 적는 중인 낱자(ㅁ)는 빼고 찾는다
     const words = input.value.trim().split(/\s+/).map((w) => w.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/, "")).filter(Boolean);
     if (!words.length) { $("results").innerHTML = `<div class="empty">찾으실 품목 이름을<br>적어 주세요</div>`; return; }
-    const hits = base.names.filter((n) => { const full = norm(n.item) + norm(n.variety); return words.every((w) => full.includes(w)); }).slice(0, 30);
-    $("results").innerHTML = hits.length ? hits.map((n) => `
-      <button class="rowbtn" data-go="${esc(itemHash(n.item, n.variety))}"><span>${esc(n.item)}${n.variety && n.variety !== n.item ? `<span class="sub">${esc(n.variety)}</span>` : ""}</span><b>›</b></button>`).join("")
+    const hits = base.names.filter((n) => { const full = norm(n.item) + norm(n.variety); return words.every((w) => full.includes(w)); });
+    // 같은 품목끼리 묶는다. 품목 이름이 같은 것 → 이름에 들어 있음 → 종류 이름에만 있음 순, 같으면 거래 많은 품목부터
+    const rank = (n) => Math.min(...words.map((w) => { const it = norm(n.item); return it === w ? 0 : it.includes(w) ? 1 : 2; }));
+    const groups = new Map();
+    hits.forEach((n) => groups.set(n.item, [...(groups.get(n.item) || []), n]));
+    const sorted = [...groups.values()].sort((a, b) => rank(a[0]) - rank(b[0])).flat(), shown = sorted.slice(0, SEARCH_MAX);
+    $("results").innerHTML = shown.length ? shown.map((n) => `
+      <button class="rowbtn" data-go="${esc(itemHash(n.item, n.variety))}"><span>${esc(n.item)}${n.variety && n.variety !== n.item ? `<span class="sub">${esc(n.variety)}</span>` : ""}</span><b>›</b></button>`).join("") + (sorted.length > shown.length ? `<div class="gnote">${sorted.length - shown.length}개가 더 있어요. 종류까지 적으면 바로 찾아요. (예: 사과 미얀마)</div>` : "")
       : `<div class="empty">“${esc(input.value)}”(은)는 찾지 못했어요</div>`;
   });
   setTimeout(() => input.focus(), 80);

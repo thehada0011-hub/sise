@@ -649,4 +649,9 @@ def prune(conn: sqlite3.Connection, keep_days: int) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        # 예약 실행은 화면이 없어 오류가 사라진다. 왜 멈췄는지 logs/collect.log에 남긴다.
+        log.exception("수집이 오류로 멈췄습니다")
+        raise
