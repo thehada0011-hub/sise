@@ -249,7 +249,13 @@
   .duo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 8px; align-items: start; }
   .duo h3 { font-size: 1.05rem; margin-left: 2px; margin-right: 0; }
   .duo .panel { padding: 10px 8px; border-radius: var(--r); }
-  .duo .legend { flex-wrap: wrap; gap: 2px 8px; font-size: 0.9rem; }
+  .duo .legend { flex-wrap: wrap; gap: 6px; font-size: 0.95rem; }
+  .legend button { font: inherit; color: inherit; background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; min-height: 2.4rem; padding: 2px 10px; white-space: nowrap; }
+  .legend button[aria-pressed="true"] { border-color: var(--ink); background: var(--bg); font-weight: 900; }
+  .ser-t { display: none; } .ser-t.on { display: block; }
+  .ser .hl { display: none; } .ser.on .hl { display: inline; }
+  .focus .ser:not(.on) { opacity: .13; }
+  .focus .ser.on .ln { stroke-width: 5; }
   .duo .legend i { width: 12px; margin-right: 3px; }
   .duo .chart-note, .duo .chart-sum, .duo .gnote { font-size: 0.9rem; }
   .og { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 0.95rem; }
@@ -670,28 +676,40 @@ function chart(trend, locals, compact = false) {
   const x = (date) => P.l + (dates.indexOf(date) / Math.max(dates.length - 1, 1)) * (W - P.l - P.r);
   const y = (v) => P.t + (1 - (v - min) / (max - min)) * (H - P.t - P.b);
   const path = (list) => list.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
-  const line = path(pts);
-  const area = `${line}L${x(pts.at(-1).date).toFixed(1)},${H - P.b}L${x(pts[0].date).toFixed(1)},${H - P.b}Z`;
-  const hi = vals.indexOf(Math.max(...vals)), lo = vals.indexOf(Math.min(...vals));
-  const first = pts[0], end = pts.at(-1);
-  const ch = changeInfo(end.avg, first.avg, shortDay(first.date));
-  return `
-    <div class="legend"><span><i style="background:var(--green)"></i>전국 평균</span>${lines.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join("")}</div>
-    <div class="chart-note">${compact ? "" : "전국이 "}가장 비쌀 때 <b>${won(vals[hi])}원</b> (${shortDay(pts[hi].date)})${compact ? "<br>" : " · "}가장 쌀 때 <b>${won(vals[lo])}원</b> (${shortDay(pts[lo].date)})</div>
+  // 0번 = 전국, 1번부터 = 고른 지역. 위의 이름을 누르면 그 선만 진하게 보이고 설명도 그 선 것으로 바뀐다
+  const series = [{ name: "전국", color: "var(--green)", pts }, ...lines];
+  const stat = series.map((l) => {
+    const v = l.pts.map((p) => p.avg), hi = l.pts[v.indexOf(Math.max(...v))], lo = l.pts[v.indexOf(Math.min(...v))];
+    return { hi, lo, ch: changeInfo(l.pts.at(-1).avg, l.pts[0].avg, shortDay(l.pts[0].date)) };
+  });
+  const area = `${path(pts)}L${x(pts.at(-1).date).toFixed(1)},${H - P.b}L${x(pts[0].date).toFixed(1)},${H - P.b}Z`;
+  const dot = (p, r, fill, sw) => `<circle cx="${x(p.date)}" cy="${y(p.avg)}" r="${r}" fill="${fill}" ${sw ? `stroke="var(--card)" stroke-width="${sw}"` : ""}/>`;
+  const group = (l, k) => `<g class="ser ${k ? "" : "on"}" data-ser="${k}">${k ? "" : `<path d="${area}" fill="var(--green)" opacity="0.10"/>`}
+      <path class="ln" d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="${k ? 3 : 3.5}" stroke-linejoin="round" stroke-linecap="round"/>
+      <g class="hl">${dot(stat[k].hi, 5, "var(--up)")}${dot(stat[k].lo, 5, "var(--down)")}</g>
+      ${dot(l.pts.at(-1), k ? 6 : 7, l.color, k ? 2.5 : 3)}</g>`;
+  const key = (l, k) => `<i style="background:${l.color}"></i>${k ? esc(l.name) : "전국 평균"}`;
+  return `<div class="chartbox">
+    <div class="legend">${series.map((l, k) => lines.length ? `<button type="button" data-leg="${k}" aria-pressed="false">${key(l, k)}</button>` : `<span>${key(l, k)}</span>`).join("")}</div>
+    ${series.map((l, k) => `<div class="chart-note ser-t ${k ? "" : "on"}" data-ser="${k}">${compact ? "" : `${esc(l.name)}: `}가장 비쌀 때 <b>${won(stat[k].hi.avg)}원</b> (${shortDay(stat[k].hi.date)})${compact ? "<br>" : " · "}가장 쌀 때 <b>${won(stat[k].lo.avg)}원</b> (${shortDay(stat[k].lo.date)})</div>`).join("")}
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 가격 그래프" style="width:100%;height:auto">
       <line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)" stroke-width="1.5"/>
-      <path d="${area}" fill="var(--green)" opacity="0.10"/>
-      ${lines.map((l) => `<path d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-        <circle cx="${x(l.pts.at(-1).date)}" cy="${y(l.pts.at(-1).avg)}" r="6" fill="${l.color}" stroke="var(--card)" stroke-width="2.5"/>`).join("")}
-      <path d="${line}" fill="none" stroke="var(--green)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${x(pts[hi].date)}" cy="${y(vals[hi])}" r="5" fill="var(--up)"/>
-      <circle cx="${x(pts[lo].date)}" cy="${y(vals[lo])}" r="5" fill="var(--down)"/>
-      <circle cx="${x(end.date)}" cy="${y(end.avg)}" r="7" fill="var(--green)" stroke="var(--card)" stroke-width="3"/>
+      ${series.map(group).reverse().join("")}
       <text x="${P.l}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)">${shortDay(dates[0])}</text>
       <text x="${W - P.r}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${shortDay(dates.at(-1))}</text>
     </svg>
-    <div class="chart-sum" style="color:var(--${ch.cls === "flat" ? "ink2" : ch.cls})">전국 ${ch.text}</div>`;
+    ${series.map((l, k) => `<div class="chart-sum ser-t ${k ? "" : "on"}" data-ser="${k}" style="color:var(--${stat[k].ch.cls === "flat" ? "ink2" : stat[k].ch.cls})">${esc(l.name)} ${stat[k].ch.text}</div>`).join("")}</div>`;
 }
+
+// 그래프 위의 이름을 누르면 그 선만 진하게, 다시 누르면 모두 보이게
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-leg]");
+  if (!btn) return;
+  const box = btn.closest(".chartbox"), pick = btn.getAttribute("aria-pressed") === "true" ? null : btn.dataset.leg;
+  box.classList.toggle("focus", pick != null);
+  box.querySelectorAll("[data-leg]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.leg === pick)));
+  box.querySelectorAll("[data-ser]").forEach((x) => x.classList.toggle("on", x.dataset.ser === (pick ?? "0")));
+});
 
 // 지역 상세: 지역 평균 + 법인·공판장별 가격 + 그 안의 등급별 가격
 // 등급은 특·상·중·기타 네 가지로만 보여준다 (하·무등급·등외·5등·등급 안 적음 → 기타)
