@@ -236,6 +236,7 @@
   .frow .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .frow .name { font-size: 1.4rem; font-weight: 800; line-height: 1.25; }
   .frow .sub2 { font-size: 1rem; color: var(--ink2); }
+  .frow .sub2 b { font-size: 1.1rem; color: var(--ink); }
   .frow .floc { display: flex; align-items: center; font-size: 1rem; color: var(--ink2); margin-top: 3px; white-space: nowrap; }
   .frow .floc b { margin-left: 6px; color: var(--local-dark); font-variant-numeric: tabular-nums; }
   .frow .fr { flex: none; text-align: right; }
@@ -562,9 +563,14 @@ async function viewHome() {
 }
 
 // '요즘 시세 흐름': 거래 많은 품목들이 지난 4주 평균보다 올랐는지 (예측 없이 지금 상태만)
-const shortName = (item, variety) => {
+// 종류 이름에 품목이 들어 있으면 종류만(청상추), 아니면 품목을 앞에 붙인다(사과 미얀마): '미얀마'만으로는 무엇인지 모른다
+const plainVariety = (item, variety) => {
   const v = String(variety || "").replace(/\(일반\)/g, "").trim();
-  return v && v !== item ? v : item;
+  return v === item ? "" : v;
+};
+const shortName = (item, variety) => {
+  const v = plainVariety(item, variety);
+  return !v ? item : norm(v).includes(norm(item)) ? v : `${item} ${v}`;
 };
 function moodCard() {
   const t = base.trend;
@@ -966,9 +972,9 @@ async function favCards(favs, compact = false) {
   if (compact) return `<div class="flist">${favs.map((f) => {
     const d = results[f.item];
     const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
-    const v = f.variety && f.variety !== f.item ? f.variety : "";
+    const v = plainVariety(f.item, f.variety);
     const go = esc(itemHash(f.item, f.variety, f.unit));
-    const head = `<div class="name one">${esc(v || f.item)}</div><div class="sub2 one">${v ? `${esc(f.item)} · ` : ""}${esc(f.unit)}</div>`;
+    const head = `<div class="name one">${esc(f.item)}</div><div class="sub2 one">${v ? `<b>${esc(v)}</b> · ` : ""}${esc(f.unit)}</div>`;
     if (!r) return `<button class="frow" data-go="${go}"><div class="fl">${head}</div><div class="fr"><div class="mini flat">거래 없음</div></div></button>`;
     const diff = r.prev_avg ? round100(r.avg - r.prev_avg) : 0;
     const mini = !r.prev_avg || !diff ? `<div class="mini flat">그대로</div>`
