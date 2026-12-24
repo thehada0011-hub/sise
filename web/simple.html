@@ -999,9 +999,10 @@ function viewSearch() {
     <div id="results"><div class="empty">찾으실 품목 이름을<br>적어 주세요</div></div>`;
   const input = $("q");
   input.addEventListener("input", () => {
-    const t = norm(input.value);
-    if (!t) { $("results").innerHTML = `<div class="empty">찾으실 품목 이름을<br>적어 주세요</div>`; return; }
-    const hits = base.names.filter((n) => norm(n.item).includes(t) || norm(n.variety).includes(t)).slice(0, 30);
+    // '사과 미얀마'처럼 품목과 종류를 같이 적어도(순서·띄어쓰기 상관없이) 찾는다. 적는 중인 낱자(ㅁ)는 빼고 찾는다
+    const words = input.value.trim().split(/\s+/).map((w) => w.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/, "")).filter(Boolean);
+    if (!words.length) { $("results").innerHTML = `<div class="empty">찾으실 품목 이름을<br>적어 주세요</div>`; return; }
+    const hits = base.names.filter((n) => { const full = norm(n.item) + norm(n.variety); return words.every((w) => full.includes(w)); }).slice(0, 30);
     $("results").innerHTML = hits.length ? hits.map((n) => `
       <button class="rowbtn" data-go="${esc(itemHash(n.item, n.variety))}"><span>${esc(n.item)}${n.variety && n.variety !== n.item ? `<span class="sub">${esc(n.variety)}</span>` : ""}</span><b>›</b></button>`).join("")
       : `<div class="empty">“${esc(input.value)}”(은)는 찾지 못했어요</div>`;
