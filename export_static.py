@@ -12,8 +12,6 @@ import argparse
 import json
 import math
 import shutil
-import struct
-import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -21,7 +19,6 @@ import dashboard
 
 BASE_DIR = Path(__file__).resolve().parent
 APP_NAME = "오늘공판"
-GREEN = (0x0D, 0x5C, 0x36)  # 앱 강조색 --brand #0d5c36
 
 
 def slim(v):
@@ -35,42 +32,12 @@ def slim(v):
     return v
 
 
+BASE_ICONS = Path(__file__).resolve().parent / "web" / "icons"  # 홈 화면에 추가했을 때의 아이콘
+
+
 def write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(slim(data), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-
-
-# ---------------------------------------------------------------- 아이콘 (외부 패키지 없이 PNG 생성)
-
-def icon_png(size: int) -> bytes:
-    """초록 바탕에 흰 꺾은선(시세 그래프) 아이콘. 마스크(원형 잘림)에도 안전하게 가운데 70%에 그린다."""
-    pts = [(7, 22), (13, 15), (18, 19), (25, 10)]  # 32칸 기준 좌표 (사이트 파비콘과 같은 모양)
-    scale = size / 32 * 0.7
-    off = size * 0.15
-    pts = [(off + x * scale, off + y * scale) for x, y in pts]
-    half = size * 0.045  # 선 두께의 절반
-    rows = []
-    for py in range(size):
-        row = bytearray([0])  # PNG 필터 바이트
-        for px in range(size):
-            cx, cy = px + 0.5, py + 0.5
-            dist = min(_seg_dist(cx, cy, *a, *b) for a, b in zip(pts, pts[1:]))
-            t = max(0.0, min(1.0, half + 0.5 - dist))  # 가장자리 부드럽게
-            row += bytes(round(g + (255 - g) * t) for g in GREEN)
-        rows.append(bytes(row))
-    raw = zlib.compress(b"".join(rows), 9)
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)  # 8비트 RGB
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", raw) + chunk(b"IEND", b"")
-
-
-def _seg_dist(px, py, ax, ay, bx, by) -> float:
-    dx, dy = bx - ax, by - ay
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
 # ---------------------------------------------------------------- 사이트
@@ -203,7 +170,7 @@ def build(out: Path) -> None:
     build_id = datetime.now().strftime("%Y%m%d%H%M%S")
     (out / "sw.js").write_text(SERVICE_WORKER.replace("__BUILD__", build_id), encoding="utf-8")
     for size in (192, 512):
-        (out / "icons" / f"icon-{size}.png").write_bytes(icon_png(size))
+        shutil.copyfile(BASE_ICONS / f"icon-{size}.png", out / "icons" / f"icon-{size}.png")
     (out / "privacy.html").write_text(PRIVACY_HTML, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages가 파일을 그대로 올리게 한다
 
