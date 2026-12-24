@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import logging
 import os
@@ -132,6 +133,8 @@ def call_api(url: str, key: str, params: dict) -> dict:
                     chunks.append(chunk)
                     if time.monotonic() > deadline:
                         raise TimeoutError("응답이 너무 느림")
+                if resp.length:  # 약속한 길이만큼 못 받고 끊김
+                    raise http.client.IncompleteRead(b"", resp.length)
             raw = b"".join(chunks).decode("utf-8")
             break
         except urllib.error.HTTPError as e:
@@ -142,7 +145,8 @@ def call_api(url: str, key: str, params: dict) -> dict:
             last_err = e
             log.warning("요청 실패(%d/%d): %s", attempt, RETRIES, e)
             time.sleep(2 * attempt)
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (OSError, http.client.HTTPException) as e:
+            # URLError·시간 초과뿐 아니라, 받는 도중 연결이 끊긴 것(IncompleteRead·ConnectionReset)도 다시 시도한다
             last_err = e
             log.warning("요청 실패(%d/%d): %s", attempt, RETRIES, e)
             time.sleep(2 * attempt)
