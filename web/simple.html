@@ -451,12 +451,14 @@ function phoneTextScale() {
 function setSize(n) {
   n = [0, 1, 2].includes(+n) ? +n : 0;
   // 휴대폰 설정에서 이미 키운 만큼(phone)은 빼고 계산해 두 번 커지지 않게 한다. 다 합쳐 1.5배까지만
-  const phone = phoneTextScale(), low = Math.min(Math.max(phone, 1), 1.3), high = 1.3 + (low - 1) * 2 / 3;
+  // 기본은 0.9배, 휴대폰 글자를 1.3배 넘게 키운 분은 1.3배에서 시작. 단추로 1.3~1.5배까지 키운다
+  const phone = phoneTextScale(), up = Math.min(Math.max((phone - 1) / 0.3, 0), 1);
+  const low = 0.9 + (1.3 - 0.9) * up, high = 1.3 + 0.2 * up;
   const total = [low, (low + high) / 2, high][n], root = document.documentElement;
   root.dataset.size = n;
   root.style.fontSize = `${total / phone * 100}%`;
   root.style.setProperty("--u", `${16 * total}px`);
-  root.classList.toggle("big", total > 1.1);
+  root.classList.toggle("big", total > 1.05);
   root.classList.toggle("huge", total > 1.25);
   root.classList.toggle("max", total > 1.35);
   $("sizeBtn").querySelector("small").textContent = n === 2 ? "원래대로" : "글씨 크게";
