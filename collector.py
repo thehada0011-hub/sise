@@ -20,10 +20,12 @@ import logging
 import os
 import sqlite3
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -41,6 +43,10 @@ REALTIME_URL = "https://apis.data.go.kr/B552845/katRealTime2/trades2"
 PAGE_SIZE = 1000
 REQUEST_TIMEOUT = 30
 RETRIES = 3
+# 한꺼번에 받을 수. 서버가 멀리(해외) 있으면 한 건씩 받을 때 하루치에 십여 분이 걸려서 나눠 받는다.
+PARALLEL_MARKETS = 6
+PARALLEL_PAGES = 4
+_api_slots = threading.BoundedSemaphore(8)  # 포털에 동시에 거는 요청 수 상한
 
 # API 응답 필드 -> 엑셀/대시보드에 쓰는 한글 이름 (응답 순서 그대로)
 FIELDS = {
@@ -126,9 +132,9 @@ def call_api(url: str, key: str, params: dict) -> dict:
         try:
             # timeout은 한 번 읽을 때마다 걸려서, 서버가 조금씩 흘려 보내면 수십 분을 기다리게 된다
             # (12/18 아침 한 요청이 28분 멈춤). 요청 하나 전체에도 상한을 둔다.
-            deadline = time.monotonic() + REQUEST_TIMEOUT * 3
             chunks = []
-            with urllib.request.urlopen(full_url, timeout=REQUEST_TIMEOUT) as resp:
+            with _api_slots, urllib.request.urlopen(full_url, timeout=REQUEST_TIMEOUT) as resp:
+                deadline = time.monotonic() + REQUEST_TIMEOUT * 3
                 while chunk := resp.read(65536):
                     chunks.append(chunk)
                     if time.monotonic() > deadline:
@@ -186,19 +192,27 @@ def body_items(body: dict) -> list[dict]:
 
 def fetch_all(url: str, key: str, cond: dict, selectable: str | None = None) -> list[dict]:
     """조건에 맞는 모든 페이지를 받아온다."""
-    rows: list[dict] = []
-    page = 1
-    while True:
+    def get_page(page: int) -> tuple[list[dict], int]:
         params = {"pageNo": page, "numOfRows": PAGE_SIZE, **cond}
         if selectable:
             params["selectable"] = selectable
         body = call_api(url, key, params)
-        items = body_items(body)
+        return body_items(body), int(body.get("totalCount") or 0)
+
+    items, total = get_page(1)
+    rows = list(items)
+    if not items or len(rows) >= total:
+        return rows
+    last = -(-total // PAGE_SIZE)
+    with ThreadPoolExecutor(PARALLEL_PAGES) as pool:
+        for items, total in pool.map(get_page, range(2, last + 1)):
+            rows.extend(items)
+    # 받는 사이에 경매가 더 올라와 늘었으면 이어서 받는다
+    while items and len(rows) < total:
+        last += 1
+        items, total = get_page(last)
         rows.extend(items)
-        total = int(body.get("totalCount") or 0)
-        if not items or len(rows) >= total:
-            return rows
-        page += 1
+    return rows
 
 
 # ---------------------------------------------------------------- 도매시장 목록
@@ -443,34 +457,47 @@ def out_of_time() -> bool:
     return time.monotonic() - _RUN_STARTED > RUN_BUDGET_SEC
 
 
+def fetch_market(key: str, trd_date: str, code: str) -> tuple[list[dict], list[dict], str | None] | None:
+    """한 시장의 하루치를 받는다 (낙찰 내역, 저장할 행, 출처). 시간 상한을 넘었으면 None."""
+    if out_of_time():
+        return None
+    live_items = fetch_live(key, trd_date, code)
+    rows, src = aggregate_live(live_items, trd_date), "live"
+    # 실시간 자료에는 등급(특·상·중·하)이 없다. 지난 날짜는 정산 자료(등급 있음)가 다 올라왔으면 그걸 쓴다.
+    # 정산은 다음 날부터 조금씩 올라오므로, 금액 합계가 실시간의 95% 이상일 때만 바꾼다.
+    if not rows or trd_date < date.today().isoformat():
+        settled = fetch_all(
+            SETTLEMENT_URL, key,
+            {"cond[trd_clcln_ymd::EQ]": trd_date, "cond[whsl_mrkt_cd::EQ]": code},
+        )
+        live_amt = sum(to_number(r.get("totprc")) or 0 for r in rows)
+        set_amt = sum(to_number(r.get("totprc")) or 0 for r in settled)
+        if settled and set_amt >= live_amt * 0.95:
+            rows, src = settled, None
+    return live_items, rows, src
+
+
 def collect_date(conn: sqlite3.Connection, key: str, trd_date: str, markets: dict[str, str]) -> int:
-    """하루치를 시장별로 받아 저장하고 저장한 행 수를 돌려준다.
+    """하루치를 시장별로 받아 저장하고 저장한 행 수를 돌려준다. 받기는 여러 시장을 동시에, 저장은 한 곳씩 한다.
 
     실시간 경매 낙찰가를 먼저 쓰고, 실시간 자료가 없는 시장·날짜(보관 기간이 지난 옛 날짜 등)만 정산 자료로 채운다.
     """
     total = 0
     ok_markets = 0
-    for code, name in markets.items():
-        if out_of_time():
-            log.warning("%s 수집 시간 상한(%d분)을 넘어 남은 시장은 다음 실행으로 미룹니다", trd_date, RUN_BUDGET_SEC // 60)
-            break
+    pool = ThreadPoolExecutor(PARALLEL_MARKETS)
+    jobs = [(code, name, pool.submit(fetch_market, key, trd_date, code)) for code, name in markets.items()]
+    pool.shutdown(wait=False)
+    while jobs:
+        code, name, job = jobs.pop(0)  # 저장이 끝난 시장의 자료는 바로 메모리에서 비운다
         try:
-            live_items = fetch_live(key, trd_date, code)
-            rows, src = aggregate_live(live_items, trd_date), "live"
-            # 실시간 자료에는 등급(특·상·중·하)이 없다. 지난 날짜는 정산 자료(등급 있음)가 다 올라왔으면 그걸 쓴다.
-            # 정산은 다음 날부터 조금씩 올라오므로, 금액 합계가 실시간의 95% 이상일 때만 바꾼다.
-            if not rows or trd_date < date.today().isoformat():
-                settled = fetch_all(
-                    SETTLEMENT_URL, key,
-                    {"cond[trd_clcln_ymd::EQ]": trd_date, "cond[whsl_mrkt_cd::EQ]": code},
-                )
-                live_amt = sum(to_number(r.get("totprc")) or 0 for r in rows)
-                set_amt = sum(to_number(r.get("totprc")) or 0 for r in settled)
-                if settled and set_amt >= live_amt * 0.95:
-                    rows, src = settled, None
+            got = job.result()
         except ApiError as e:
             log.error("%s %s(%s) 실패: %s", trd_date, name, code, e)
             continue
+        if got is None:
+            log.warning("%s %s 수집 시간 상한(%d분)을 넘어 다음 실행으로 미룹니다", trd_date, name, RUN_BUDGET_SEC // 60)
+            continue
+        live_items, rows, src = got
         if not rows:
             # 받은 게 없으면 이미 저장된 자료를 지우지 않는다 (일시 장애로 빈 응답이 와도 안전하게)
             continue
