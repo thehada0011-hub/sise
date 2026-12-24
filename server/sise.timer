@@ -2,8 +2,8 @@
 Description=sise price collection schedule (KST)
 
 [Timer]
-OnCalendar=*-*-* 07:20:00 Asia/Seoul
-OnCalendar=*-*-* 18:20:00 Asia/Seoul
+OnCalendar=*-*-* 07:00:00 Asia/Seoul
+OnCalendar=*-*-* 18:00:00 Asia/Seoul
 Persistent=true
 
 [Install]
