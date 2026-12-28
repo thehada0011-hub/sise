@@ -70,7 +70,9 @@
     background: transparent; color: var(--on-brand); font-weight: 800; font-size: 1.1rem; line-height: 1.1; padding: 4px 8px; }
   .size-btn small { display: block; font-size: max(0.875rem, var(--min)); white-space: nowrap; font-weight: 600; }
 
-  .home-actions { display: grid; }
+  .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .home-bar .tile { position: relative; min-width: 0; padding-left: 6px; padding-right: 6px; }
+  .tile .new { position: absolute; top: -9px; right: 8px; background: #ffd54f; color: #121614; border-radius: 99px; padding: 1px 8px; font-size: max(0.85rem, var(--min)); font-weight: 900; line-height: 1.35; }
   /* 새 첫 화면: 날짜 → 즐겨찾기 카드 → 아래에 붙은 초록 검색 판 */
   .home-date { font-size: 1.2rem; font-weight: 700; color: var(--green); text-align: center; padding: 14px 0 10px; }
   .home-favs { padding-bottom: 12px; }
@@ -93,6 +95,20 @@
   .mchip.up b { color: var(--up); } .mchip.down b { color: var(--down); }
   .rtag { font-size: max(0.875rem, var(--min)); font-weight: 800; margin-top: 3px; padding: 1px 6px; border-radius: 6px; display: inline-block; }
   .rtag.hi { color: var(--up); background: var(--up-bg); } .rtag.lo { color: var(--down); background: var(--down-bg); }
+  /* 농사 소식: 첫 화면 한 줄과 소식 목록 */
+  .nline { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 3.25rem; padding: 10px 14px; margin-bottom: 12px; text-align: left;
+    background: var(--card); border: 2px solid var(--line); border-radius: var(--r); font-size: 1.1rem; line-height: 1.35; }
+  .nline.pest { background: var(--warn-bg); border-color: var(--warn-line); }
+  .nline small { font-size: max(0.95rem, var(--min)); font-weight: 700; color: var(--ink2); white-space: nowrap; }
+  .nline span { flex: 1; min-width: 0; } .nline b { display: block; font-weight: 900; }
+  .nline .nt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nline i { flex: none; font-style: normal; font-weight: 900; }
+  .nlist { display: grid; gap: 10px; margin-bottom: 18px; }
+  .nlist a { display: block; background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 12px 14px; color: var(--ink);
+    text-decoration: none; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+  .nlist a.pest { background: var(--warn-bg); border-color: var(--warn-line); }
+  .nlist small { display: block; margin-top: 4px; font-size: max(1rem, var(--min)); font-weight: 600; color: var(--ink2); }
+  .nlist em { display: inline-block; font-style: normal; font-size: max(0.95rem, var(--min)); font-weight: 900; margin-bottom: 4px; }
   .popnote { font-size: 1.05rem; color: var(--ink2); text-align: center; padding: 12px 8px 0; }
   /* 검색 판: 화면 맨 아래에 늘 고정. 맨 끝 글이 가리지 않게 .homewrap 아래를 비워 둔다 */
   .home-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
@@ -380,6 +396,7 @@
   .huge .size-btn small { font-size: max(0.75rem, var(--min)); }
   .huge .home-bar .tile small { display: none; }
   .home-bar .tile { white-space: nowrap; }
+  .huge .home-bar .tile svg { display: none; }  /* 큰 글씨: 단추 두 개가 나란히 들어가게 그림을 뺀다 */
   .huge .frow .one { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   .max .frow { gap: 8px; padding: 14px 12px; }
   .max .frow .price { font-size: 1.45rem; }
@@ -409,6 +426,7 @@ const synth = window.speechSynthesis;
 const ICON = {
   speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`,
   star: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`,
+  news: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/></svg>`,
   search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>`,
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>`,
 };
@@ -617,6 +635,7 @@ function route() {
   if (path === "/fav") return viewFav();
   if (path === "/search") return viewSearch();
   if (path === "/region") return viewRegion();
+  if (path === "/news") return viewNews();
   viewHome();
 }
 window.addEventListener("hashchange", route);
@@ -627,7 +646,8 @@ async function viewHome() {
   $("title").textContent = "오늘공판";
   const favs = getFavs();
   const actions = `<div class="home-actions">
-      <button class="tile" data-go="#/search">${ICON.search}시세 검색<small>품목 이름 적기</small></button>
+      <button class="tile" data-go="#/search">${ICON.search}시세 검색</button>
+      <button class="tile" data-go="#/news">${ICON.news}농사 소식${unreadNews().length ? `<span class="new">새 소식</span>` : ""}</button>
     </div>`;
   const reg = myRegions().map(regionName).join("·");
   const render = (list) => {
@@ -635,7 +655,7 @@ async function viewHome() {
         <div class="hdate">${dayText(base.date)} 경매<small>${updatedText()}${myRegions().length ? "전국·내 지역 평균" : "큰 숫자는 전국 평균"}</small></div>
         <button class="hreg" data-go="#/region">내 지역 <b>${reg ? esc(reg) : "안 고름"}</b><small>바꾸기 ›</small></button>
       </div>
-      ${staleNotice()}
+      ${staleNotice()}${newsLine()}
       <div class="home-favs">${list}${aboutHtml()}</div>
       <div class="home-bar">${actions}</div></div>`;
   };
@@ -645,6 +665,42 @@ async function viewHome() {
     : `${moodCard()}<div class="popnote">아래 <b>시세 검색</b>으로 품목을 찾아 <b>☆ 즐겨찾기</b>를 누르면<br>여기에 내 품목 시세가 모여요.</div>`;
   if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
   $("view").querySelector(".home-favs").innerHTML = cards + aboutHtml();
+}
+
+/* ---------------- 농사 소식 (news.py가 고른 농식품부 보도자료 제목) ---------------- */
+// 즐겨찾기 가운데 이 소식과 상관있는 품목 (방울토마토 → 토마토 소식). '배'처럼 한 글자는 꼭 같을 때만
+const newsFavs = (n) => [...new Set(getFavs().map((f) => f.item))].filter((item) =>
+  (n.crops || []).some((c) => c.length > 1 ? norm(item).includes(c) : item === c));
+const newsDay = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8)}`;
+// 소식 화면을 열면 그때 있던 소식은 읽은 것으로 친다 (휴대폰 안에만 저장)
+const unreadNews = () => { const read = store.get("newsRead", []); return (base.news || []).filter((n) => !read.includes(n.url)); };
+// 첫 화면 한 줄: 아직 안 읽은 병해충 소식이 있을 때만 (내 품목 것 먼저). 나머지는 아래 '농사 소식' 단추로 본다
+function newsLine() {
+  const pests = unreadNews().filter((n) => n.pest), n = pests.find((x) => newsFavs(x).length) || pests[0];
+  if (!n) return "";
+  const mine = newsFavs(n);
+  const head = `⚠ 병해충 소식${mine.length ? ` · 내 품목 ${esc(mine.slice(0, 2).join("·"))}` : ""}`;
+  return `<button class="nline pest" data-go="#/news"><span><b>${head} <small>${newsDay(n.date)}</small></b><span class="nt">${esc(n.title)}</span></span><i aria-hidden="true">›</i></button>`;
+}
+function viewNews() {
+  $("title").textContent = "농사 소식";
+  const list = base.news || [];
+  if (list.length) store.set("newsRead", list.map((n) => n.url));
+  const card = (n) => {
+    const mine = newsFavs(n);
+    return `<a class="${n.pest ? "pest" : ""}" href="${esc(n.url)}" target="_blank" rel="noopener">${mine.length ? `<em>내 품목 ${esc(mine.join("·"))}</em><br>` : ""}${esc(n.title)}
+      <small>농림축산식품부 · ${newsDay(n.date)} · 원문 보기 ›</small></a>`;
+  };
+  const part = (title, items) => items.length ? `<h2>${title}</h2><div class="nlist">${items.map(card).join("")}</div>` : "";
+  $("view").innerHTML = `${part("⚠ 병해충 소식", list.filter((n) => n.pest))}
+    <h2>작물별 병해충 정보</h2>
+    <div class="nlist"><a href="https://ncpms.rda.go.kr/npms/NewIndcUserListR.np" target="_blank" rel="noopener">이번 달 병해충 경보·예보 보기
+      <small>농촌진흥청 국가농작물병해충관리시스템 ›</small></a>
+      <a href="tel:1544-8572">병이 의심되면 전화로 물어보기
+      <small>농촌진흥청 농업기술상담 1544-8572 · 평일 9시~18시</small></a></div>
+    ${part("새 소식", list.filter((n) => !n.pest))}
+    ${list.length ? "" : `<div class="popnote">지금은 새로 들어온 소식이 없어요.</div>`}
+    <div class="about">소식 제목 출처: 농림축산식품부 보도자료·설명자료<br>누르면 해당 기관 누리집이 열려요.</div>`;
 }
 
 // '요즘 시세 흐름': 거래 많은 품목들이 지난 4주 평균보다 올랐는지 (예측 없이 지금 상태만)

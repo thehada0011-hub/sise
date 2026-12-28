@@ -19,6 +19,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import news
+
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "data" / "prices.db"
 WEB_DIR = BASE_DIR / "web"
@@ -226,7 +228,7 @@ def api_simple(q: dict) -> dict:
     stamps = [p.stat().st_mtime for p in (DB_PATH, DB_PATH.with_name(DB_PATH.name + "-wal")) if p.exists()]
     updated = datetime.fromtimestamp(max(stamps)).strftime("%Y-%m-%dT%H:%M") if stamps else None
     return {"date": latest, "names": names, "watch": watch, "live": bool(live), "regions": regions, "updated": updated,
-            "trend": market_trend(latest, updated)}
+            "trend": market_trend(latest, updated), "news": news.load()}
 
 
 # 첫 화면 '요즘 시세 흐름': 거래 많은 품목들이 지난 4주 평균보다 올랐는지 내렸는지.

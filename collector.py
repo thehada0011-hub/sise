@@ -654,7 +654,12 @@ def main() -> None:
         # 클라우드 수집이 막혀도 앱이 갱신되도록 PC 자료로 앱 화면(site_pc)까지 만들어 같이 올린다.
         import agromarket
         import export_static
+        import news
         built = False
+        try:
+            news.refresh()
+        except Exception as e:  # 소식을 못 받아도 시세는 올린다 (지난번 소식이 그대로 나온다)
+            log.warning("농사 소식 받기 실패: %s", e)
         try:
             export_static.build(BASE_DIR / "site_pc")
             built = True
