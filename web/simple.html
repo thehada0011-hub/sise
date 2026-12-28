@@ -115,6 +115,8 @@
     --up: #ff8a80; --up-bg: rgba(255,138,128,.16); --down: #8ab4ff; --down-bg: rgba(138,180,255,.16); --flat-bg: rgba(255,255,255,.1);
     --star: #f2c14e; --star-bg: rgba(242,193,78,.16); --local-dark: #ffd28a; }
   .price { font-size: 3.4rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  /* 지난 경매보다 오르면 빨강, 내리면 파랑 (▲▼와 글이 늘 같이 나와 색을 못 가려도 알 수 있다) */
+  .price.up { color: var(--up); } .price.down { color: var(--down); }
   .price small { font-size: 1.6rem; font-weight: 700; margin-left: 4px; }
   .chg { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700; border-radius: var(--rc); padding: 6px 12px; margin-top: 8px; }
   .chg.up { color: var(--up); background: var(--up-bg); }
@@ -133,11 +135,13 @@
   .minis .act { min-height: 3rem; padding: 4px 12px; font-size: max(1rem, var(--min)); border-radius: 999px; gap: 5px; }
   .minis .act svg { width: 1.2em; height: 1.2em; }
   /* 가격 칸 아래 고른 지역 평균 */
-  .plocal { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
-  .plocal div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 4px 0; font-size: 1.15rem; }
-  .plocal b { font-size: 1.35rem; color: var(--local-dark); font-variant-numeric: tabular-nums; }
-  .plocal small { font-size: max(0.95rem, var(--min)); font-weight: 700; color: var(--ink2); }
-  .plocal small.up { color: var(--up); } .plocal small.down { color: var(--down); }
+  .pricebox .plabel { font-size: 1.15rem; font-weight: 700; color: var(--ink2); }
+  .pricebox.cmp .price { font-size: 2.8rem; }
+  .pricebox.cmp .plocal .price { font-size: 2.2rem; }
+  .pricebox.cmp .price small { font-size: 1.4rem; }
+  .pricebox.cmp .chg { font-size: 1.1rem; padding: 4px 10px; }
+  .pricebox.cmp .range { margin-top: 6px; }
+  .plocal { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 
   h3 { font-size: 1.35rem; margin: 26px 2px 10px; }
   .panel { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
@@ -247,8 +251,16 @@
   .frow .name { font-size: 1.4rem; font-weight: 800; line-height: 1.25; }
   .frow .sub2 { font-size: max(1rem, var(--min)); color: var(--ink2); }
   .frow .sub2 b { font-size: 1.1rem; color: var(--ink); }
-  .frow .floc { display: flex; align-items: center; font-size: max(1rem, var(--min)); color: var(--ink2); margin-top: 3px; white-space: nowrap; }
-  .frow .floc b { margin-left: 6px; color: var(--local-dark); font-variant-numeric: tabular-nums; }
+  /* 내 지역을 골랐을 때: 전국과 지역을 위아래에 놓고, 지역은 전국보다 조금 작게 */
+  .frow.cmp { display: block; }
+  .frow.cmp .ftop { display: flex; align-items: center; gap: 10px; }
+  .frow.cmp .rtag { flex: none; margin-top: 0; }
+  .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 6px 10px; margin-top: 8px; }
+  .pgrid .lb { font-size: max(1.1rem, var(--min)); font-weight: 700; color: var(--ink2); word-break: keep-all; }
+  .pgrid .lb small { font-size: max(0.875rem, var(--min)); font-weight: 600; margin-left: 4px; }
+  .pgrid .price, .pgrid .mini { text-align: right; white-space: nowrap; margin-top: 0; }
+  .pgrid .price.sm { font-size: 1.45rem; }
+  .pgrid .none { grid-column: 2 / -1; text-align: right; font-size: max(1rem, var(--min)); color: var(--ink2); }
   .frow .fr { flex: none; text-align: right; }
   .frow .price { font-size: 1.75rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .frow .price small { font-size: 1.05rem; font-weight: 700; margin-left: 2px; }
@@ -352,7 +364,10 @@
   .huge .frow .one { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   .max .frow { gap: 8px; padding: 14px 12px; }
   .max .frow .price { font-size: 1.45rem; }
-  .max .pricebox .price, .max .pricebox .big { font-size: 2.6rem; white-space: nowrap; }
+  .max .pgrid .price.sm { font-size: 1.25rem; }
+  .huge .pgrid { grid-template-columns: minmax(0, 1fr) auto; }
+  .huge .pgrid .mini { grid-column: 1 / -1; margin-top: -4px; }
+  .max .pricebox .price, .max .pricebox.cmp > .price, .max .pricebox .big { font-size: 2.6rem; white-space: nowrap; }
   .home-bar .tile svg { flex: none; width: calc(1.8 * var(--u)); height: calc(1.8 * var(--u)); }
 </style>
 </head>
@@ -598,7 +613,7 @@ async function viewHome() {
   const reg = myRegions().map(regionName).join("·");
   const render = (list) => {
     $("view").innerHTML = `<div class="homewrap"><div class="hboard">
-        <div class="hdate">${dayText(base.date)} 경매<small>${updatedText()}큰 숫자는 전국 평균</small></div>
+        <div class="hdate">${dayText(base.date)} 경매<small>${updatedText()}${myRegions().length ? "전국·내 지역 평균" : "큰 숫자는 전국 평균"}</small></div>
         <button class="hreg" data-go="#/region">내 지역 <b>${reg ? esc(reg) : "안 고름"}</b><small>바꾸기 ›</small></button>
       </div>
       ${staleNotice()}
@@ -874,14 +889,18 @@ function lotsPane(lots, days) {
     ${days.map(day).join("")}`;
 }
 
-// 가격 칸 아래: 고른 지역마다 평균가와 전국 평균 대비 (자세한 건 아래 지역 시세 상세)
-function priceLocals(r) {
-  const list = (r.locals || []).filter((x) => x.loc);
-  if (!list.length) return "";
-  return `<div class="plocal">${list.map((x) => {
-    const vs = vsNational(x.loc.avg, r.avg);
-    return `<div><span><i class="rdot" style="background:${x.color}"></i>${esc(x.name)} 평균</span><b>${won(x.loc.avg)}원</b><small class="${vs.cls || ""}">${vs.text}</small></div>`;
-  }).join("")}</div>`;
+// 가격 칸: 고른 지역마다 평균가를 전국 평균보다 조금 작게 (자세한 건 아래 지역 시세 상세)
+function priceLocals(r, nationalDate) {
+  return (r.locals || []).map((x) => {
+    const label = `<div class="plabel"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)} 평균`;
+    if (!x.loc) return `<div class="plocal">${label}</div><div class="range">최근 거래가 없어요</div></div>`;
+    const ch = changeInfo(x.loc.avg, x.loc.prev_avg);
+    const when = x.loc.date && x.loc.date !== nationalDate ? ` · ${dayText(x.loc.date)}` : "";
+    return `<div class="plocal">${label}${when}</div>
+      <div class="price ${ch.cls}">${won(x.loc.avg)}<small>원</small></div>
+      <div class="chg ${ch.cls}">${ch.text}</div>
+      <div class="range">${vsNational(x.loc.avg, r.avg).text}</div></div>`;
+  }).join("");
 }
 
 // 고른 지역마다 하나씩. 지역을 하나도 안 골랐으면 고르기 안내만.
@@ -970,17 +989,18 @@ async function viewItem(name, variety, unit) {
   $("view").innerHTML = `${swapped ? `<div class="notice">${dayText(data.date)} 경매에 <b>${esc(variety)}${unit ? ` ${esc(unit)}` : ""}</b> 거래가 없어서 다른 종류를 보여 드려요.</div>` : ""}
     <div class="item-head">
       <div class="name">${esc(name)}${hasVariety(r, name) ? `<span>${esc(r.variety)}</span>` : ""}</div>
-      <div class="meta">${esc(r.unit)} 기준 · 전국 평균 · ${dayText(data.date)} 경매</div>
+      <div class="meta">${esc(r.unit)} 기준${r.locals.length ? "" : " · 전국 평균"} · ${dayText(data.date)} 경매</div>
     </div>
-    <div class="pricebox">
+    <div class="pricebox${r.locals.length ? " cmp" : ""}">
       <div class="minis">
         <button class="act star ${isFav(fav) ? "on" : ""}" id="favBtn">${ICON.star(isFav(fav))}<span>${isFav(fav) ? "즐겨찾기 됨" : "즐겨찾기"}</span></button>
         <button class="act share" id="shareBtn">${ICON.share}공유</button>
       </div>
-      <div class="price">${won(r.avg)}<small>원</small></div>
+      ${r.locals.length ? `<div class="plabel">전국 평균</div>` : ""}
+      <div class="price ${ch.cls}">${won(r.avg)}<small>원</small></div>
       <div class="chg ${ch.cls}">${ch.text}</div>
       <div class="range">싼 것 ${won(r.low)}원 ~ 비싼 것 ${won(r.high)}원</div>
-      ${priceLocals(r)}
+      ${priceLocals(r, data.date)}
     </div>
     ${trendAndOrigins(r)}
     ${localSections(r, data.date)}
@@ -1036,7 +1056,8 @@ async function viewFav() {
 async function favCards(favs, compact = false) {
   const names = [...new Set(favs.map((f) => f.item))];
   const results = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await getItem(n).catch(() => null)])));
-  // 첫 화면: 한 줄에 한 품목 (왼쪽 이름·내 지역 평균, 오른쪽 전국 평균·지난 경매 대비)
+  // 첫 화면: 한 줄에 한 품목 (왼쪽 이름, 오른쪽 전국 평균·지난 경매 대비).
+  // 내 지역을 골랐으면 이름 아래에 전국·지역 평균을 위아래로 놓는다 (지역은 조금 작게)
   if (compact) return `<div class="flist">${favs.map((f) => {
     const d = results[f.item];
     const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
@@ -1044,13 +1065,17 @@ async function favCards(favs, compact = false) {
     const go = esc(itemHash(f.item, f.variety, f.unit));
     const head = `<div class="name one">${esc(f.item)}</div><div class="sub2 one">${v ? `<b>${esc(v)}</b> · ` : ""}${esc(f.unit)}</div>`;
     if (!r) return `<button class="frow" data-go="${go}"><div class="fl">${head}</div><div class="fr"><div class="mini flat">거래 없음</div></div></button>`;
-    const diff = r.prev_avg ? round100(r.avg - r.prev_avg) : 0;
-    const mini = !r.prev_avg || !diff ? `<div class="mini flat">그대로</div>`
-      : `<div class="mini ${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${won(Math.abs(diff))}</div>`;
-    const locals = r.locals.filter((x) => x.loc).map((x) =>
-      `<div class="floc"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)}<b>${won(x.loc.avg)}원</b></div>`).join("");
-    return `<button class="frow" data-go="${go}"><div class="fl">${head}${locals}</div>
-      <div class="fr"><div class="price">${won(r.avg)}<small>원</small></div>${mini}${rangeTag(r)}</div></button>`;
+    const priceOf = (x, sm = "") => {
+      const diff = x.prev_avg ? round100(x.avg - x.prev_avg) : 0;
+      return `<div class="price ${sm} ${diff > 0 ? "up" : diff < 0 ? "down" : ""}">${won(x.avg)}<small>원</small></div>` + (!x.prev_avg || !diff ? `<div class="mini flat">그대로</div>`
+        : `<div class="mini ${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${won(Math.abs(diff))}</div>`);
+    };
+    if (!r.locals.length) return `<button class="frow" data-go="${go}"><div class="fl">${head}</div>
+      <div class="fr">${priceOf(r)}${rangeTag(r)}</div></button>`;
+    const locals = r.locals.map((x) => `<div class="lb"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)}${
+      x.loc?.date && x.loc.date !== d.date ? `<small>${shortDay(x.loc.date)}</small>` : ""}</div>${x.loc ? priceOf(x.loc, "sm") : `<div class="none">거래 없음</div>`}`).join("");
+    return `<button class="frow cmp" data-go="${go}"><div class="ftop"><div class="fl">${head}</div>${rangeTag(r)}</div>
+      <div class="pgrid"><div class="lb">전국</div>${priceOf(r)}${locals}</div></button>`;
   }).join("")}</div>`;
   return favs.map((f) => {
     const d = results[f.item];
