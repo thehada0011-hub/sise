@@ -659,7 +659,7 @@ function updatedText() {
   return `${day}${ampm} ${hh}시${+m[5] ? ` ${+m[5]}분` : ""}에 받은 시세 · `;
 }
 
-// 시세가 하루 넘게 멈췄을 때 고장으로 오해하지 않게 알려 준다 (일요일은 경매가 거의 없어 뺀다)
+// 새 시세가 없는 날 고장으로 오해하지 않게 알려 준다: 일요일은 쉬는 날 안내, 평일이 비면 휴장·지연 안내
 function staleNotice() {
   const last = new Date(base.date + "T00:00:00");
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -667,9 +667,12 @@ function staleNotice() {
   for (let d = new Date(last.getTime() + 86400000); d < today; d = new Date(d.getTime() + 86400000)) {
     if (d.getDay() !== 0) missed++;
   }
-  if (!missed) return "";
-  return `<div class="stale"><b>최근 시세가 늦어지고 있어요.</b><br>마지막 경매 자료: ${dayText(base.date)}<br>
-    자료를 주는 곳(공공데이터포털) 사정으로 늦어지는 중이에요. 들어오는 대로 저절로 바뀌어요.</div>`;
+  if (!missed) {
+    return today.getDay() === 0 && last < today
+      ? `<div class="stale"><b>오늘은 일요일이라 경매가 없어요.</b><br>${dayText(base.date)} 시세를 보여 드려요.</div>` : "";
+  }
+  return `<div class="stale"><b>새로 들어온 경매 시세가 없어요.</b><br>${dayText(base.date)} 시세를 보여 드려요.<br>
+    명절 같은 휴장일이거나, 자료를 주는 곳(공공데이터포털)이 늦어지는 중이에요. 들어오는 대로 저절로 바뀌어요.</div>`;
 }
 
 // 출처·비제휴 안내와 개인정보처리방침 (스토어 등록 필수)
