@@ -172,7 +172,7 @@
   .more-btn { width: 100%; min-height: 3.5rem; margin-top: 8px; border: 2px solid var(--ink); border-radius: var(--rc); background: var(--card); font-weight: 800; }
 
   /* 그래프 범례 · 지역(광주) 상세 */
-  .legend { display: flex; gap: 16px; font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
   .legend i { display: inline-block; width: 24px; height: 5px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
   .lp { font-size: 2.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--local-dark); }
   .lp small { font-size: 1.4rem; font-weight: 700; margin-left: 4px; }
@@ -267,25 +267,16 @@
   .frow .mini { font-size: 1.05rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .frow .mini.up { color: var(--up); } .frow .mini.down { color: var(--down); } .frow .mini.flat { color: var(--ink2); }
 
-  /* 최근 두 달 가격 + 많이 나온 산지를 한 줄에 */
-  .duo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 8px; align-items: start; }
-  .duo h3 { font-size: 1.05rem; margin-left: 2px; margin-right: 0; }
-  .duo .panel { padding: 10px 8px; border-radius: var(--r); }
-  .duo .legend { flex-wrap: wrap; gap: 6px; font-size: max(0.95rem, var(--min)); }
   .legend button { font: inherit; color: inherit; background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; min-height: max(2.4rem, 36px); padding: 2px 10px; white-space: nowrap; }
   .legend button[aria-pressed="true"] { border-color: var(--ink); background: var(--bg); font-weight: 900; }
+  .ytip { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-top: 12px; font-size: 1.1rem; line-height: 1.5; }
+  .ytip .yhead { font-size: 1.25rem; font-weight: 800; line-height: 1.35; margin-bottom: 4px; word-break: keep-all; }
+  .ytip b.up { color: var(--up); } .ytip b.down { color: var(--down); }
+  .ytip small { color: var(--ink2); font-size: max(0.95rem, var(--min)); }
   .ser-t { display: none; } .ser-t.on { display: block; }
   .ser .hl { display: none; } .ser.on .hl { display: inline; }
   .focus .ser:not(.on) { opacity: .13; }
   .focus .ser.on .ln { stroke-width: 5; }
-  .duo .legend i { width: 12px; margin-right: 3px; }
-  .duo .chart-note, .duo .chart-sum, .duo .gnote { font-size: max(0.9rem, var(--min)); }
-  .og { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: max(0.95rem, var(--min)); }
-  .og:last-of-type { border-bottom: 0; }
-  .og span { display: block; font-weight: 800; line-height: 1.25; word-break: keep-all; }
-  .og div { display: flex; justify-content: space-between; gap: 4px; }
-  .og small { color: var(--ink2); font-size: max(0.9rem, var(--min)); }
-  .og b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* 법인·공판장 카드: 머리를 누르면 펼치고, 안에서 탭(낙찰 내역 / 등급별 / 최근 경매)을 고른다 */
   .chead { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -360,7 +351,6 @@
   .huge .size-btn small { font-size: max(0.75rem, var(--min)); }
   .huge .home-bar .tile small { display: none; }
   .home-bar .tile { white-space: nowrap; }
-  .huge .duo { grid-template-columns: 1fr; }
   .huge .frow .one { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   .max .frow { gap: 8px; padding: 14px 12px; }
   .max .frow .price { font-size: 1.45rem; }
@@ -722,23 +712,26 @@ function drawRegionPick() {
 
 /* ---------------- 품목 화면 ---------------- */
 // 전국 평균선(초록)과 지역 평균선(주황)을 같은 눈금에 함께 그린다
-// compact: 산지 칸과 나란히 놓는 작은 그래프 (글자가 작아지지 않게 그림 크기를 줄여 그린다)
-function chart(trend, locals, compact = false) {
+// long: 2년 그래프(주 평균). 날짜를 '25년 1월'로 적고, 철이 아니라 거래가 끊긴 동안은 선을 잇지 않는다
+const LONG_GAP = 36 * 864e5;
+const monthText = (iso) => `${iso.slice(2, 4)}년 ${+iso.slice(5, 7)}월`;
+function chart(trend, locals, long = false) {
+  const dt = long ? monthText : shortDay;
   const pts = trend.filter((p) => p.avg);
   const lines = (locals || []).map((x) => ({ ...x, pts: (x.loc?.trend || []).filter((p) => p.avg) })).filter((x) => x.pts.length >= 2);
   const lpts = lines.flatMap((x) => x.pts);
   if (pts.length < 2) return `<div class="chart-note">그래프를 그릴 만큼 거래 기록이 없어요.</div>`;
-  // 작은 그래프는 그림 폭을 실제 화면 폭(약 160px)에 맞춰 글자가 14px 밑으로 안 줄게 한다
-  const W = compact ? 160 : 340, H = compact ? 130 : 190, P = { l: 6, r: compact ? 8 : 14, t: 12, b: compact ? 24 : 30 };
+  const W = 340, H = 190, P = { l: 6, r: 14, t: 12, b: 30 };
   const fs = 15;
   const dates = [...new Set([...pts, ...lpts].map((p) => p.date))].sort();
   const vals = pts.map((p) => p.avg);
   const all = [...vals, ...lpts.map((p) => p.avg)];
   let min = Math.min(...all), max = Math.max(...all);
   if (min === max) { min *= 0.95; max *= 1.05; }
-  const x = (date) => P.l + (dates.indexOf(date) / Math.max(dates.length - 1, 1)) * (W - P.l - P.r);
+  const t0 = Date.parse(dates[0]), span = Date.parse(dates.at(-1)) - t0 || 1;
+  const x = (date) => P.l + ((Date.parse(date) - t0) / span) * (W - P.l - P.r);
   const y = (v) => P.t + (1 - (v - min) / (max - min)) * (H - P.t - P.b);
-  const path = (list) => list.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
+  const path = (list) => list.map((p, i) => `${i && !(long && Date.parse(p.date) - Date.parse(list[i - 1].date) > LONG_GAP) ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
   // 0번 = 전국, 1번부터 = 고른 지역. 위의 이름을 누르면 그 선만 진하게 보이고 설명도 그 선 것으로 바뀐다
   const series = [{ name: "전국", color: "var(--green)", pts }, ...lines];
   const stat = series.map((l) => {
@@ -747,21 +740,57 @@ function chart(trend, locals, compact = false) {
   });
   const area = `${path(pts)}L${x(pts.at(-1).date).toFixed(1)},${H - P.b}L${x(pts[0].date).toFixed(1)},${H - P.b}Z`;
   const dot = (p, r, fill, sw) => `<circle cx="${x(p.date)}" cy="${y(p.avg)}" r="${r}" fill="${fill}" ${sw ? `stroke="var(--card)" stroke-width="${sw}"` : ""}/>`;
-  const group = (l, k) => `<g class="ser ${k ? "" : "on"}" data-ser="${k}">${k ? "" : `<path d="${area}" fill="var(--green)" opacity="0.10"/>`}
-      <path class="ln" d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="${k ? 3 : 3.5}" stroke-linejoin="round" stroke-linecap="round"/>
+  const group = (l, k) => `<g class="ser ${k ? "" : "on"}" data-ser="${k}">${k || long ? "" : `<path d="${area}" fill="var(--green)" opacity="0.10"/>`}
+      <path class="ln" d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="${long ? 2.5 : k ? 3 : 3.5}" stroke-linejoin="round" stroke-linecap="round"/>
       <g class="hl">${dot(stat[k].hi, 5, "var(--up)")}${dot(stat[k].lo, 5, "var(--down)")}</g>
       ${dot(l.pts.at(-1), k ? 6 : 7, l.color, k ? 2.5 : 3)}</g>`;
   const key = (l, k) => `<i style="background:${l.color}"></i>${k ? esc(l.name) : "전국 평균"}`;
   return `<div class="chartbox">
     <div class="legend">${series.map((l, k) => lines.length ? `<button type="button" data-leg="${k}" aria-pressed="false">${key(l, k)}</button>` : `<span>${key(l, k)}</span>`).join("")}</div>
-    ${series.map((l, k) => `<div class="chart-note ser-t ${k ? "" : "on"}" data-ser="${k}">${compact ? "" : `${esc(l.name)}: `}가장 비쌀 때 <b>${won(stat[k].hi.avg)}원</b> (${shortDay(stat[k].hi.date)})${compact ? "<br>" : " · "}가장 쌀 때 <b>${won(stat[k].lo.avg)}원</b> (${shortDay(stat[k].lo.date)})</div>`).join("")}
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 가격 그래프" style="width:100%;height:auto">
+    ${series.map((l, k) => `<div class="chart-note ser-t ${k ? "" : "on"}" data-ser="${k}">${esc(l.name)}: 가장 비쌀 때 <b>${won(stat[k].hi.avg)}원</b> (${dt(stat[k].hi.date)}) · 가장 쌀 때 <b>${won(stat[k].lo.avg)}원</b> (${dt(stat[k].lo.date)})</div>`).join("")}
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${long ? "지난 2년" : "최근"} 가격 그래프" style="width:100%;height:auto">
       <line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)" stroke-width="1.5"/>
       ${series.map(group).reverse().join("")}
-      <text x="${P.l}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)">${shortDay(dates[0])}</text>
-      <text x="${W - P.r}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${shortDay(dates.at(-1))}</text>
+      <text x="${P.l}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)">${dt(dates[0])}</text>
+      <text x="${W - P.r}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${dt(dates.at(-1))}</text>
     </svg>
-    ${series.map((l, k) => `<div class="chart-sum ser-t ${k ? "" : "on"}" data-ser="${k}" style="color:var(--${stat[k].ch.cls === "flat" ? "ink2" : stat[k].ch.cls})">${esc(l.name)} ${stat[k].ch.text}</div>`).join("")}</div>`;
+    ${long ? "" : series.map((l, k) => `<div class="chart-sum ser-t ${k ? "" : "on"}" data-ser="${k}" style="color:var(--${stat[k].ch.cls === "flat" ? "ink2" : stat[k].ch.cls})">${esc(l.name)} ${stat[k].ch.text}</div>`).join("")}</div>`;
+}
+
+// 2년 자료 {w0: 첫 주 월요일, v: [주 평균, 거래 없는 주는 0]} → 그래프 점
+const weekDate = (w0, i) => new Date(Date.parse(w0) + i * 7 * 864e5).toISOString().slice(0, 10);
+const longPts = (o) => o ? o.v.map((avg, i) => ({ date: weekDate(o.w0, i), avg })).filter((p) => p.avg) : [];
+
+// 지난 시세가 반년 넘게 쌓였을 때만 두 번째 그래프를 보여 준다 (받는 중에는 '최근 8개월'처럼 있는 만큼)
+function longSection(r) {
+  const pts = longPts(r.long);
+  if (pts.length < 8) return "";
+  const months = Math.round((Date.parse(pts.at(-1).date) - Date.parse(pts[0].date)) / 864e5 / 30.4);
+  if (months < 6) return "";
+  return `<h3>최근 ${months >= 23 ? "2년" : `${months}개월`} 가격</h3>
+    <div class="panel">${chart(pts, r.locals.map((x) => ({ ...x, loc: { trend: longPts(x.loc?.long) } })), true)}
+      <div class="gnote">한 주 평균 가격이에요. 선이 끊긴 곳은 거래가 없던 때예요.</div></div>`;
+}
+
+// 작년 이맘때와 견준 말. 지난 기록만 말하고 앞으로의 값은 짐작하지 않는다.
+function yearTip(r, date) {
+  if (!r.long || !r.avg) return "";
+  const at = (days, wide) => {  // 오늘에서 days일 전후 wide일 안의 주 평균들의 평균 (주 가운데인 목요일 기준)
+    const t = Date.parse(date) + days * 864e5;
+    const near = longPts(r.long).filter((p) => Math.abs(Date.parse(p.date) + 3 * 864e5 - t) <= wide * 864e5);
+    return near.length ? near.reduce((a, p) => a + p.avg, 0) / near.length : 0;
+  };
+  const year = at(-364, 8), later = at(-336, 8);
+  if (!year) return "";
+  const pct = (a, b) => Math.round((a - b) / b * 100);
+  const p = pct(r.avg, year), q = later ? pct(later, year) : null;
+  const head = Math.abs(p) < 3 ? `지금 시세가 작년 이맘때와 비슷해요`
+    : `지금 시세가 작년 이맘때보다 <b class="${p > 0 ? "up" : "down"}">${Math.abs(p)}% ${p > 0 ? "비싸요" : "싸요"}</b>`;
+  const after = q == null ? "" : Math.abs(q) < 3 ? `작년에는 그 뒤 한 달 동안 큰 변화가 없었어요.`
+    : `작년에는 그 뒤 한 달 동안 ${Math.abs(q)}% ${q > 0 ? "올랐어요" : "내렸어요"}.`;
+  return `<div class="ytip"><div class="yhead">${head}</div>
+      <div>작년 이맘때 전국 평균 ${won(round100(year))}원${after ? `<br>${after}` : ""}</div>
+      <small>지난 기록이에요. 올해도 똑같다는 뜻은 아니에요.</small></div>`;
 }
 
 // 그래프 위의 이름을 누르면 그 선만 진하게, 다시 누르면 모두 보이게
@@ -832,19 +861,6 @@ function sizeSection(sz) {
       ${list.map((x) => `<div class="g" style="grid-template-columns:minmax(5rem,auto) 1fr auto"><span class="gb" style="width:auto;padding:0 10px">${esc(x.size)}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, sz.total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
       <div class="gnote">‘35내’는 한 상자에 35개 안팎이 들어 있다는 뜻이에요. 숫자가 작을수록 알이 커요.</div>
     </div></details>`;
-}
-
-// 최근 두 달 가격 그래프와 많이 나온 산지를 한 줄에 나란히. 산지 자료가 없으면 그래프만 넓게.
-function trendAndOrigins(r) {
-  const o = r.origins;
-  if (!o || !o.list?.length) return `<h3>최근 두 달 가격</h3><div class="panel">${chart(r.trend, r.locals)}</div>`;
-  return `<div class="duo">
-    <div><h3>최근 두 달 가격</h3><div class="panel">${chart(r.trend, r.locals, true)}</div></div>
-    <div><h3>많이 나온 산지</h3><div class="panel">
-      ${o.list.slice(0, 3).map((x) => `<div class="og"><span>${esc(x.origin)}</span><div><small>${share(x.boxes, o.total)}</small><b>${won(x.avg)}원</b></div></div>`).join("")}
-      <div class="gnote" style="margin-top:4px;padding-bottom:0">전국 · ${shortDay(o.date)} 정산 · 물량 순</div>
-    </div></div>
-  </div>`;
 }
 
 // 법인·공판장 카드를 눌렀을 때 펼쳐지는 상세: 가격 범위, 지난 경매 대비, 최근 경매 기록
@@ -1002,7 +1018,10 @@ async function viewItem(name, variety, unit) {
       <div class="range">싼 것 ${won(r.low)}원 ~ 비싼 것 ${won(r.high)}원</div>
       ${priceLocals(r, data.date)}
     </div>
-    ${trendAndOrigins(r)}
+    ${yearTip(r, data.date)}
+    <h3>최근 두 달 가격</h3>
+    <div class="panel">${chart(r.trend, r.locals)}</div>
+    ${longSection(r)}
     ${localSections(r, data.date)}
     ${gradeSection(r.grades, data.date)}
     ${sizeSection(r.sizes)}

@@ -10,3 +10,5 @@ git pull -q --rebase || echo "코드 갱신 실패: 지금 있는 코드로 계�
 H=$(TZ=Asia/Seoul date +%-H)
 if [ "$H" -ge 8 ] && [ "$H" -lt 17 ]; then DAYS=1; else DAYS=3; fi
 python3 collector.py --days "$DAYS" --no-excel --keep-days 70
+# 화면을 올린 뒤에, 2년 그래프용 지난 시세를 하루 한도(10,000번) 안에서 조금씩 받는다
+python3 history.py --max-requests 1400

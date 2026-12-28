@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 import dashboard
+import history
 
 BASE_DIR = Path(__file__).resolve().parent
 APP_NAME = "오늘공판"
@@ -129,21 +130,34 @@ def build(out: Path) -> None:
 
     # 품목 이름에는 괄호·공백이 섞여 있어 파일 이름은 번호로 쓰고 이름→파일 표를 함께 내보낸다
     files, wanted, owners = {}, [], []
+    pages: dict[str, dict] = {}
     for i, name in enumerate(dict.fromkeys(n["item"] for n in simple["names"])):
         item = dashboard.api_item({"name": name})
         if item["rows"]:
             files[name] = f"i{i}.json"
-            write_json(out / "data" / "items" / files[name], item)
+            pages[name] = item
             for r in item["rows"]:
                 wanted.append(({"item": name, "variety": r["variety"], "unit": r["unit"]}, item["date"]))
                 owners.append(files[name])
     simple["files"] = files
+
+    # 지난 2년 주 평균 (history.py가 쌓아 둔 만큼만. 없으면 화면에서 2년 그래프가 빠진다)
+    keys = [(k["item"], k["variety"], k["unit"]) for k, _ in wanted]
+    long_all = history.long_trends(set(keys))
+    for name, item in pages.items():
+        for r in item["rows"]:
+            r["long"] = long_all.get((name, r["variety"], r["unit"]))
+        write_json(out / "data" / "items" / files[name], item)
 
     # 지역 상세는 사용자가 고른 지역 것만 받도록 지역·품목별 파일로 따로 낸다:
     # data/r/<지역코드>/<품목 파일> = 품목 파일의 rows 순서대로 지역 상세(없으면 null)
     regions = []
     for reg in simple["regions"]:
         locals_ = dashboard.region_locals(reg["code"], wanted)
+        long_reg = history.long_trends(set(keys), reg["code"])
+        for k, loc in zip(keys, locals_):
+            if loc:
+                loc["long"] = long_reg.get(k)
         per_file: dict[str, list] = {}
         for f, loc in zip(owners, locals_):
             per_file.setdefault(f, []).append(loc)
