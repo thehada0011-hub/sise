@@ -26,6 +26,8 @@
     --shadow: rgba(16, 40, 27, .14);
     /* 모서리: 카드 16 · 단추와 표 칸 12 · 작은 칩은 끝까지 둥글게 */
     --r: 16px; --rc: 12px;
+    /* 그래프 선: 전국, 지역 1~4 */
+    --s0: #15803d; --s1: #1f6fd0; --s2: #e07b1a; --s3: #5b3fb0; --s4: #d14a8b;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -37,6 +39,7 @@
       --warn-bg: #2e2610; --warn-line: #7a6220;
       --local-dark: #5cc98f;
       --shadow: rgba(0, 0, 0, .4);
+      --s0: #2fa56b; --s1: #3987e5; --s2: #d95926; --s3: #9085e9; --s4: #d55181;
     }
   }
   html { font-size: 100%; -webkit-text-size-adjust: 100%; }
@@ -275,8 +278,34 @@
   .ytip small { color: var(--ink2); font-size: max(0.95rem, var(--min)); }
   .ser-t { display: none; } .ser-t.on { display: block; }
   .ser .hl { display: none; } .ser.on .hl { display: inline; }
+  .ser { transition: opacity .25s ease-out; }
   .focus .ser:not(.on) { opacity: .13; }
-  .focus .ser.on .ln { stroke-width: 5; }
+  .focus .ser.on .ln { stroke-width: 4; }
+  /* 가격 그래프: 가장 비쌀 때·쌀 때 칸, 손가락으로 짚으면 그날 값, 화면에 들어올 때 왼쪽부터 그려지는 움직임 */
+  .hilo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 10px; }
+  .ser-t.hilo:not(.on) { display: none; } .ser-t.hilo.on { display: grid; }
+  .hilo div { background: var(--bg); border-radius: var(--rc); padding: 8px 10px; line-height: 1.3; }
+  .hilo span { display: block; font-size: max(0.95rem, var(--min)); color: var(--ink2); }
+  .hilo b { font-size: 1.2rem; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .plot { position: relative; }
+  .plot svg { width: 100%; height: auto; overflow: visible; touch-action: pan-y; cursor: crosshair; border-radius: 6px; }
+  .ptip { position: absolute; top: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .12s; background: var(--card); border: 1.5px solid var(--line);
+    border-radius: var(--rc); box-shadow: 0 4px 14px var(--shadow); padding: 6px 10px; font-size: max(0.95rem, var(--min)); line-height: 1.4; white-space: nowrap; }
+  .ptip.show { opacity: 1; }
+  .ptip div { display: flex; align-items: center; gap: 6px; } .ptip div b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
+  .ptip i { width: 14px; height: 4px; border-radius: 2px; }
+  .cross { opacity: 0; } .cross.show { opacity: 1; }
+  .plot .halo { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  @media (prefers-reduced-motion: no-preference) {
+    .plot.wait .draw { clip-path: inset(-20px 100% -20px -20px); }
+    .plot.wait .enddot { opacity: 0; }
+    .plot.go .draw { animation: draw 1.3s cubic-bezier(.45, .05, .25, 1) both; }
+    .plot.go .enddot { animation: pop .35s ease-out 1.2s both; transform-box: fill-box; transform-origin: center; }
+    .plot.go .halo { animation: halo 1.6s ease-out 1.5s 3; }
+  }
+  @keyframes draw { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+  @keyframes halo { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
 
   /* 법인·공판장 카드: 머리를 누르면 펼치고, 안에서 탭(낙찰 내역 / 등급별 / 최근 경매)을 고른다 */
   .chead { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -414,7 +443,7 @@ const store = {
 // 내 지역(여러 곳): 도매시장 지역 코드 목록 (["24", "36"] = 광주·전남). 처음 켤 때 고르고, 안 고르면 [](전국만)
 // null = 아직 한 번도 안 고름. 예전에는 한 곳만 "region"에 문자열로 저장했다.
 const MAX_REGIONS = 4;
-const LOCAL_COLORS = ["#d2691e", "#7b4fb5", "#1f6fb2", "#b8336a"];  // 지역별 그래프 선 색
+const LOCAL_COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];  // 지역별 그래프 선 색 (색약이어도 구분되게 고른 순서)
 function getRegionCodes() {
   const v = store.get("regions", null);
   if (Array.isArray(v)) return v;
@@ -714,6 +743,8 @@ function drawRegionPick() {
 // 전국 평균선(초록)과 지역 평균선(주황)을 같은 눈금에 함께 그린다
 // long: 2년 그래프(주 평균). 날짜를 '25년 1월'로 적고, 철이 아니라 거래가 끊긴 동안은 선을 잇지 않는다
 const LONG_GAP = 36 * 864e5;
+const charts = new Map();  // 그려 둔 그래프의 날짜별 값 (손가락으로 짚었을 때 쓴다)
+let chartSeq = 0;
 const monthText = (iso) => `${iso.slice(2, 4)}년 ${+iso.slice(5, 7)}월`;
 function chart(trend, locals, long = false) {
   const dt = long ? monthText : shortDay;
@@ -721,41 +752,128 @@ function chart(trend, locals, long = false) {
   const lines = (locals || []).map((x) => ({ ...x, pts: (x.loc?.trend || []).filter((p) => p.avg) })).filter((x) => x.pts.length >= 2);
   const lpts = lines.flatMap((x) => x.pts);
   if (pts.length < 2) return `<div class="chart-note">그래프를 그릴 만큼 거래 기록이 없어요.</div>`;
-  const W = 340, H = 190, P = { l: 6, r: 14, t: 12, b: 30 };
+  const W = 340, H = 220, P = { l: 4, r: 12, t: 16, b: 30 };
   const fs = 15;
   const dates = [...new Set([...pts, ...lpts].map((p) => p.date))].sort();
-  const vals = pts.map((p) => p.avg);
-  const all = [...vals, ...lpts.map((p) => p.avg)];
-  let min = Math.min(...all), max = Math.max(...all);
-  if (min === max) { min *= 0.95; max *= 1.05; }
-  const t0 = Date.parse(dates[0]), span = Date.parse(dates.at(-1)) - t0 || 1;
+  const all = [...pts, ...lpts].map((p) => p.avg);
+  // 눈금은 5만·10만처럼 딱 떨어지는 값으로
+  const raw = (Math.max(...all) - Math.min(...all) || all[0] * 0.1) / 3, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw);
+  const min = Math.floor(Math.min(...all) / step) * step, max = Math.max(Math.ceil(Math.max(...all) / step) * step, min + step);
+  const ticks = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step);
+  const tickText = (v) => v >= 10000 ? `${+(v / 10000).toFixed(2)}만` : won(v);
+  const t0 = Date.parse(dates[0]), t1 = Date.parse(dates.at(-1)), span = t1 - t0 || 1;
   const x = (date) => P.l + ((Date.parse(date) - t0) / span) * (W - P.l - P.r);
   const y = (v) => P.t + (1 - (v - min) / (max - min)) * (H - P.t - P.b);
-  const path = (list) => list.map((p, i) => `${i && !(long && Date.parse(p.date) - Date.parse(list[i - 1].date) > LONG_GAP) ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
+  // 거래가 오래 끊긴 곳에서 선을 나눈다
+  const runs = (list) => list.reduce((out, p, i) => {
+    if (!i || (long && Date.parse(p.date) - Date.parse(list[i - 1].date) > LONG_GAP)) out.push([]);
+    out.at(-1).push([x(p.date), y(p.avg)]);
+    return out;
+  }, []);
+  // 부드러운 선. 실제 값보다 더 튀어나오지 않게 기울기를 눌러 준다 (단조 3차 보간)
+  const curve = (q) => {
+    const n = q.length, f = (v) => v.toFixed(1);
+    if (n < 3) return q.map((a, i) => `${i ? "L" : "M"}${f(a[0])},${f(a[1])}`).join("") + (n === 1 ? "h0.1" : "");
+    const d = q.slice(1).map((b, i) => (b[1] - q[i][1]) / (b[0] - q[i][0] || 1));
+    const m = q.map((_, i) => !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+    return q.slice(1).reduce((t, b, i) => {
+      const a = q[i], h = (b[0] - a[0]) / 3;
+      return `${t}C${f(a[0] + h)},${f(a[1] + m[i] * h)} ${f(b[0] - h)},${f(b[1] - m[i + 1] * h)} ${f(b[0])},${f(b[1])}`;
+    }, `M${f(q[0][0])},${f(q[0][1])}`);
+  };
   // 0번 = 전국, 1번부터 = 고른 지역. 위의 이름을 누르면 그 선만 진하게 보이고 설명도 그 선 것으로 바뀐다
-  const series = [{ name: "전국", color: "var(--green)", pts }, ...lines];
+  const series = [{ name: "전국", color: "var(--s0)", pts }, ...lines];
   const stat = series.map((l) => {
     const v = l.pts.map((p) => p.avg), hi = l.pts[v.indexOf(Math.max(...v))], lo = l.pts[v.indexOf(Math.min(...v))];
     return { hi, lo, ch: changeInfo(l.pts.at(-1).avg, l.pts[0].avg, shortDay(l.pts[0].date)) };
   });
-  const area = `${path(pts)}L${x(pts.at(-1).date).toFixed(1)},${H - P.b}L${x(pts[0].date).toFixed(1)},${H - P.b}Z`;
-  const dot = (p, r, fill, sw) => `<circle cx="${x(p.date)}" cy="${y(p.avg)}" r="${r}" fill="${fill}" ${sw ? `stroke="var(--card)" stroke-width="${sw}"` : ""}/>`;
-  const group = (l, k) => `<g class="ser ${k ? "" : "on"}" data-ser="${k}">${k || long ? "" : `<path d="${area}" fill="var(--green)" opacity="0.10"/>`}
-      <path class="ln" d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="${long ? 2.5 : k ? 3 : 3.5}" stroke-linejoin="round" stroke-linecap="round"/>
-      <g class="hl">${dot(stat[k].hi, 5, "var(--up)")}${dot(stat[k].lo, 5, "var(--down)")}</g>
-      ${dot(l.pts.at(-1), k ? 6 : 7, l.color, k ? 2.5 : 3)}</g>`;
+  const id = `ch${++chartSeq}`, floor = H - P.b;
+  charts.set(id, { series: series.map((l) => ({ name: l.name, color: l.color, by: new Map(l.pts.map((p) => [p.date, p.avg])) })), dates, x, y, W, long });
+  const dot = (p, rr, fill) => `<circle cx="${x(p.date).toFixed(1)}" cy="${y(p.avg).toFixed(1)}" r="${rr}" fill="${fill}" stroke="var(--card)" stroke-width="2"/>`;
+  const group = (l, k) => {
+    const rs = runs(l.pts), end = l.pts.at(-1);
+    return `<g class="ser ${k ? "" : "on"}" data-ser="${k}"><g class="draw">
+      ${k ? "" : rs.filter((q) => q.length > 1).map((q) => `<path d="${curve(q)}L${q.at(-1)[0].toFixed(1)},${floor}L${q[0][0].toFixed(1)},${floor}Z" fill="url(#${id}g)"/>`).join("")}
+      <path class="ln" d="${rs.map(curve).join("")}" fill="none" stroke="${l.color}" stroke-width="${k ? 2 : 3}" stroke-linejoin="round" stroke-linecap="round"/>
+      <g class="hl">${dot(stat[k].hi, 5, "var(--up)")}${dot(stat[k].lo, 5, "var(--down)")}</g></g>
+      ${k ? "" : `<circle class="halo" cx="${x(end.date).toFixed(1)}" cy="${y(end.avg).toFixed(1)}" r="6" fill="${l.color}"/>`}
+      <g class="enddot">${dot(end, k ? 5 : 6.5, l.color)}</g></g>`;
+  };
   const key = (l, k) => `<i style="background:${l.color}"></i>${k ? esc(l.name) : "전국 평균"}`;
+  const cap = (label, p, c) => `<div><span><i class="rdot" style="background:var(--${c})"></i>${label}</span><b>${won(p.avg)}원</b><span>${dt(p.date)}</span></div>`;
+  const mid = new Date((t0 + t1) / 2).toISOString().slice(0, 10), mx = x(mid).toFixed(1);
   return `<div class="chartbox">
     <div class="legend">${series.map((l, k) => lines.length ? `<button type="button" data-leg="${k}" aria-pressed="false">${key(l, k)}</button>` : `<span>${key(l, k)}</span>`).join("")}</div>
-    ${series.map((l, k) => `<div class="chart-note ser-t ${k ? "" : "on"}" data-ser="${k}">${esc(l.name)}: 가장 비쌀 때 <b>${won(stat[k].hi.avg)}원</b> (${dt(stat[k].hi.date)}) · 가장 쌀 때 <b>${won(stat[k].lo.avg)}원</b> (${dt(stat[k].lo.date)})</div>`).join("")}
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${long ? "지난 2년" : "최근"} 가격 그래프" style="width:100%;height:auto">
-      <line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)" stroke-width="1.5"/>
+    ${series.map((l, k) => `<div class="hilo ser-t ${k ? "" : "on"}" data-ser="${k}">${cap("가장 비쌀 때", stat[k].hi, "up")}${cap("가장 쌀 때", stat[k].lo, "down")}</div>`).join("")}
+    <div class="plot" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${long ? "지난 2년" : "최근 두 달"} 가격 그래프. 좌우 화살표로 날짜별 가격을 볼 수 있어요">
+      <defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s0)" stop-opacity=".28"/><stop offset="1" stop-color="var(--s0)" stop-opacity="0"/></linearGradient></defs>
+      ${ticks.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`).join("")}
+      <line x1="${mx}" x2="${mx}" y1="${P.t}" y2="${floor}" stroke="var(--line)" stroke-width="1"/>
       ${series.map(group).reverse().join("")}
+      ${ticks.slice(1).map((v) => `<text x="${P.l}" y="${(y(v) - 4).toFixed(1)}" font-size="13" fill="var(--ink2)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${tickText(v)}</text>`).join("")}
+      <g class="cross"><line y1="${P.t}" y2="${floor}" stroke="var(--ink)" stroke-width="1.5"/><g class="cdots"></g></g>
       <text x="${P.l}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)">${dt(dates[0])}</text>
-      <text x="${W - P.r}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${dt(dates.at(-1))}</text>
-    </svg>
+      <text x="${mx}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="middle">${dt(mid)}</text>
+      <text x="${W - 2}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${dt(dates.at(-1))}</text>
+    </svg><div class="ptip" role="status"></div></div>
     ${long ? "" : series.map((l, k) => `<div class="chart-sum ser-t ${k ? "" : "on"}" data-ser="${k}" style="color:var(--${stat[k].ch.cls === "flat" ? "ink2" : stat[k].ch.cls})">${esc(l.name)} ${stat[k].ch.text}</div>`).join("")}</div>`;
 }
+
+// 화면에 들어온 그래프부터 왼쪽에서 오른쪽으로 그린다 (움직임 줄이기 설정이면 CSS가 그냥 다 보여 준다)
+function startCharts() {
+  const plots = [...document.querySelectorAll(".plot")], alive = new Set(plots.map((p) => p.dataset.chart));
+  for (const k of charts.keys()) if (!alive.has(k)) charts.delete(k);
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((list) => list.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.replace("wait", "go");
+    io.unobserve(e.target);
+  }), { threshold: 0.35 });
+  plots.forEach((p) => { p.classList.add("wait"); io.observe(p); });
+}
+
+// 그래프를 짚은 자리에서 가장 가까운 날의 가격을 모두 보여 준다
+function pointAt(plot, i) {
+  const c = charts.get(plot.dataset.chart);
+  if (!c) return;
+  i = Math.max(0, Math.min(c.dates.length - 1, i));
+  plot.dataset.i = i;
+  const date = c.dates[i], cx = c.x(date), cross = plot.querySelector(".cross"), tip = plot.querySelector(".ptip");
+  const hits = c.series.map((l) => ({ ...l, v: l.by.get(date) })).filter((l) => l.v);
+  cross.classList.add("show");
+  cross.firstElementChild.setAttribute("x1", cx); cross.firstElementChild.setAttribute("x2", cx);
+  cross.querySelector(".cdots").innerHTML = hits.map((l) => `<circle cx="${cx}" cy="${c.y(l.v)}" r="5" fill="${l.color}" stroke="var(--card)" stroke-width="2"/>`).join("");
+  tip.innerHTML = `<strong>${c.long ? `${monthText(date)} ${["첫", "둘", "셋", "넷", "다섯"][Math.ceil(+date.slice(8) / 7) - 1]}째 주` : dayText(date)}</strong>${hits.map((l) => `<div><i style="background:${l.color}"></i>${esc(l.name)}<b>${won(l.v)}원</b></div>`).join("")}`;
+  const right = cx < c.W / 2;  // 손가락에 가리지 않게 반대쪽에
+  tip.style.left = right ? "auto" : "0"; tip.style.right = right ? "0" : "auto";
+  tip.classList.add("show");
+}
+const hidePoint = (plot) => plot?.querySelectorAll(".show").forEach((x) => x.classList.remove("show"));
+const pointMove = (e) => {
+  const svg = e.target.closest?.(".plot svg");
+  if (!svg) return;
+  const plot = svg.parentElement, c = charts.get(plot.dataset.chart), box = svg.getBoundingClientRect();
+  if (!c) return;
+  const px = (e.clientX - box.left) / box.width * c.W;
+  let best = 0;
+  c.dates.forEach((d, i) => { if (Math.abs(c.x(d) - px) < Math.abs(c.x(c.dates[best]) - px)) best = i; });
+  pointAt(plot, best);
+};
+document.addEventListener("pointerdown", (e) => {
+  document.querySelectorAll(".plot").forEach((p) => { if (!p.contains(e.target)) hidePoint(p); });
+  pointMove(e);
+});
+document.addEventListener("pointermove", pointMove);
+document.addEventListener("pointerout", (e) => { if (e.pointerType === "mouse" && e.target.closest?.(".plot") && !e.relatedTarget?.closest?.(".plot")) hidePoint(e.target.closest(".plot")); });
+document.addEventListener("pointercancel", (e) => hidePoint(e.target.closest?.(".plot")));  // 그래프 위에서 화면을 넘기면 닫는다
+document.addEventListener("focusout", (e) => hidePoint(e.target.closest?.(".plot")));
+document.addEventListener("keydown", (e) => {
+  const plot = e.target.closest?.(".plot"), d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!plot || !d) return;
+  e.preventDefault();
+  pointAt(plot, plot.dataset.i == null ? charts.get(plot.dataset.chart).dates.length - 1 : +plot.dataset.i + d);
+});
 
 // 2년 자료 {w0: 첫 주 월요일, v: [주 평균, 거래 없는 주는 0]} → 그래프 점
 const weekDate = (w0, i) => new Date(Date.parse(w0) + i * 7 * 864e5).toISOString().slice(0, 10);
@@ -1020,7 +1138,8 @@ async function viewItem(name, variety, unit) {
     </div>
     ${yearTip(r, data.date)}
     <h3>최근 두 달 가격</h3>
-    <div class="panel">${chart(r.trend, r.locals)}</div>
+    <div class="panel">${chart(r.trend, r.locals)}
+      <div class="gnote">그래프를 손가락으로 짚으면 그날 가격이 나와요.</div></div>
     ${longSection(r)}
     ${localSections(r, data.date)}
     ${gradeSection(r.grades, data.date)}
@@ -1030,6 +1149,7 @@ async function viewItem(name, variety, unit) {
     <h3>다른 지역 시세</h3>
     <div id="mktPanel">${r.markets.length ? `<button class="more-btn" id="moreMkt">전국 시장 ${r.markets.length}곳 모두 보기</button>` : `<div class="chart-note">시장별 기록이 없어요.</div>`}</div>
     ${aboutHtml()}`;
+  startCharts();
   $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date));
   $("favBtn").addEventListener("click", (e) => {
     const on = toggleFav(fav);
