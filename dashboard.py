@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import socket
 import sqlite3
 import webbrowser
@@ -465,6 +466,30 @@ def local_detail(key: dict, latest: str, region: str) -> dict | None:
     return region_locals(region, [(key, latest)])[0]
 
 
+# 어떤 시장은 상자 대신 1kg로 기록한다 (대구북부의 고추류 등). 그 지역에 같은 단위 거래가 없고 1kg 거래만 있으면
+# 상자 무게를 곱해 견준다. 전국 평균과 너무 다르면(작은 포장 단가 등) 같은 물건으로 보기 어려워 쓰지 않는다.
+KG_UNIT = "1kg"
+KG_RATIO = (0.6, 1.6)
+_national_cache: dict = {}
+
+
+def national_avgs(lo: str, hi: str) -> dict[tuple, float]:
+    k = (lo, hi)
+    if k not in _national_cache:
+        _national_cache.clear()
+        _national_cache[k] = {(r["item"], r["variety"], r["unit"]): r["amt"] / r["boxes"] for r in rows(
+            f"""SELECT gds_mclsf_nm AS item, gds_sclsf_nm AS variety, {UNIT} AS unit,
+                       SUM(totprc) AS amt, SUM(totprc / avgprc) AS boxes
+                FROM trades WHERE {VALID} AND trd_clcln_ymd BETWEEN ? AND ? GROUP BY 1, 2, 3""", (lo, hi)) if r["boxes"]}
+    return _national_cache[k]
+
+
+def kg_factor(unit: str) -> float | None:
+    """'10kg' → 10. 2kg보다 작은 포장은 1kg 단가와 견주기 어려워 바꾸지 않는다."""
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)kg", unit or "")
+    return float(m[1]) if m and float(m[1]) >= 2 else None
+
+
 def region_locals(region: str, wanted: list[tuple[dict, str]]) -> list[dict | None]:
     """local_detail과 같은 결과를 지역 하나의 여러 품목에 대해 한꺼번에 만든다 (사이트 내보내기용).
 
@@ -513,6 +538,19 @@ def region_locals(region: str, wanted: list[tuple[dict, str]]) -> list[dict | No
     for key, latest in wanted:
         mine = [r for r in by_key.get((key["item"], key["variety"], key["unit"]), []) if r["date"] <= latest]
         days = sorted({r["date"] for r in mine if r["date"] >= shift(latest, -30)}, reverse=True)[:2]
+        conv, src_unit = None, key["unit"]
+        q = kg_factor(key["unit"]) if not days else None
+        if q:
+            kg = [r for r in by_key.get((key["item"], key["variety"], KG_UNIT), []) if r["date"] <= latest]
+            recent = [r for r in kg if r["date"] >= shift(latest, -30)]
+            nat = national_avgs(shift(hi, -30), hi).get((key["item"], key["variety"], key["unit"]))
+            if recent and nat:
+                per_kg = agg(recent)["avg"]
+                if KG_RATIO[0] <= per_kg * q / nat <= KG_RATIO[1]:
+                    # 값만 상자 무게만큼 곱한다. boxes는 그대로 두어 화면에서 kg으로 보여 준다
+                    mine = [{**r, "amt": r["amt"] * q, "low": r["low"] and r["low"] * q, "high": r["high"] and r["high"] * q} for r in kg]
+                    days = sorted({r["date"] for r in recent}, reverse=True)[:2]
+                    conv, src_unit = q, KG_UNIT
         if not days:
             result.append(None)
             continue
@@ -536,7 +574,7 @@ def region_locals(region: str, wanted: list[tuple[dict, str]]) -> list[dict | No
             hist = [h for h in hist if h["avg"]]
             c["history"] = hist[:10]
             c["prev_avg"] = hist[1]["avg"] if len(hist) > 1 and hist[0]["date"] == day else None
-            mylots = lots.get((key["item"], key["variety"], key["unit"], market, corp), {})
+            mylots = lots.get((key["item"], key["variety"], src_unit, market, corp), {})
             c["lots"] = {d: v for d, v in mylots.items() if d <= latest}
             corps.append(c)
         corps.sort(key=lambda c: -(c["avg"] or 0))
@@ -545,7 +583,7 @@ def region_locals(region: str, wanted: list[tuple[dict, str]]) -> list[dict | No
              for (d,), ti in group([r for r in mine if r["date"] >= shift(latest, -60)], "date").items()),
             key=lambda t: t["date"])
         result.append({"region": REGIONS[region], "date": day, "prev_avg": prev, **total,
-                       "trend": trend, "corps": corps})
+                       "trend": trend, "corps": corps, **({"conv": conv} if conv else {})})
     return result
 
 

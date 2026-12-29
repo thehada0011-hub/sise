@@ -154,9 +154,12 @@ def build(out: Path) -> None:
     regions = []
     for reg in simple["regions"]:
         locals_ = dashboard.region_locals(reg["code"], wanted)
-        long_reg = history.long_trends(set(keys), reg["code"])
+        long_reg = history.long_trends(set(keys) | {(i, v, dashboard.KG_UNIT) for i, v, _ in keys}, reg["code"])
         for k, loc in zip(keys, locals_):
-            if loc:
+            if loc and loc.get("conv"):  # 1kg로 기록하는 시장: 2년 그래프도 같은 무게로 바꾼다
+                kg = long_reg.get((k[0], k[1], dashboard.KG_UNIT))
+                loc["long"] = kg and {"w0": kg["w0"], "v": [round(x * loc["conv"]) for x in kg["v"]]}
+            elif loc:
                 loc["long"] = long_reg.get(k)
         per_file: dict[str, list] = {}
         for f, loc in zip(owners, locals_):

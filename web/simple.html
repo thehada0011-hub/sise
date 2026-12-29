@@ -1039,6 +1039,11 @@ function mergeGrades(list) {
     .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade));
 }
 const boxes = (n) => `${Math.round(n || 0).toLocaleString("ko-KR")}상자`;
+// 1kg씩 기록하는 시장(conv = 상자 무게)은 무게를 상자 수로 바꾼다: 200kg → 10kg 20상자, 5kg → 0.5상자
+const amount = (n, conv) => {
+  const b = (n || 0) / (conv || 1);
+  return conv && b < 100 ? `${+b.toFixed(1)}상자` : boxes(b);
+};
 const share = (n, total) => total ? `${Math.round((n || 0) / total * 100)}%` : "";
 
 // 전국 등급별 평균가 (특·상·중·하). 등급은 다음 날 정산 자료에만 있어서 날짜가 다르면 알려 준다.
@@ -1092,29 +1097,29 @@ function corpDetail(c) {
     const d = before ? round100(h.avg - before.avg) : 0;
     const mark = !before || d === 0 ? `<span class="hd flat">-</span>`
       : d > 0 ? `<span class="hd up">▲${won(d)}</span>` : `<span class="hd down">▼${won(-d)}</span>`;
-    longest = Math.max(longest, `${boxes(h.boxes)}${won(h.avg)}원${d ? `▲${won(Math.abs(d))}` : "-"}`.length);
-    return `<div class="h"><span>${shortDay(h.date)}</span><span class="gq">${boxes(h.boxes)}</span><b>${won(h.avg)}원</b>${mark}</div>`;
+    longest = Math.max(longest, `${amount(h.boxes, c.conv)}${won(h.avg)}원${d ? `▲${won(Math.abs(d))}` : "-"}`.length);
+    return `<div class="h"><span>${shortDay(h.date)}</span><span class="gq">${amount(h.boxes, c.conv)}</span><b>${won(h.avg)}원</b>${mark}</div>`;
   }).join("");
   return `
     <div class="dline"><span>싼 것 ~ 비싼 것</span><b>${won(c.low)} ~ ${won(c.high)}원</b></div>
-    <div class="dline"><span>거래 물량</span><b>${boxes(c.boxes)}</b></div>
+    <div class="dline"><span>거래 물량</span><b>${amount(c.boxes, c.conv)}</b></div>
     <div class="chg ${ch.cls}" style="font-size:1.15rem;margin:6px 0 4px">${ch.text}</div>
     ${hist.length > 1 ? `<div class="hdead">최근 경매 기록</div><div class="hlist ${longest > (document.documentElement.clientWidth >= 380 ? 22 : document.documentElement.clientWidth >= 350 ? 19 : 0) ? "lines2" : ""}">${rowsHtml}</div>` : `<div class="gnote">최근 한 달 동안 다른 경매 기록이 없어요.</div>`}`;
 }
 
 // 낙찰 내역: 날짜를 고르면 그날 출하(같은 출하번호·산지)마다 몇 상자를 냈고 얼마에 팔렸는지.
 // 출하 = [산지, 출하번호, 첫 낙찰 시각, [[상자 수, 낙찰가], ...]]
-function lotsPane(lots, days) {
+function lotsPane(lots, days, conv) {
   const day = (d) => {
     const ships = lots[d];
     const total = ships.reduce((s, x) => s + x[3].reduce((a, l) => a + l[0], 0), 0);
     return `<div class="pane ${d === days[0] ? "on" : ""}" data-lpane="${d}">
-      <div class="lsum">${dayText(d)} · 출하 ${ships.length}건 · ${boxes(total)} · 낙찰 시각 순</div>
+      <div class="lsum">${dayText(d)} · 출하 ${ships.length}건 · ${amount(total, conv)} · 낙찰 시각 순</div>
       <div class="lfound" role="status" hidden></div>
       ${ships.map(([origin, spm, t, list]) => `<div class="ship" data-find="${esc(`${origin} ${spm}`)}">
-        <div class="shead"><b>${esc(origin || "산지 모름")}</b><span>${boxes(list.reduce((a, l) => a + l[0], 0))}</span></div>
+        <div class="shead"><b>${esc(origin || "산지 모름")}</b><span>${amount(list.reduce((a, l) => a + l[0], 0), conv)}</span></div>
         <div class="smeta">${esc(t || "")}${spm ? ` · 출하번호 ${esc(spm)}` : ""}</div>
-        ${list.map(([q, p]) => `<div class="lot"><span>${boxes(q)}</span><b>${won(p)}원</b></div>`).join("")}
+        ${list.map(([q, p]) => `<div class="lot"><span>${amount(q, conv)}</span><b>${won(p * (conv || 1))}원</b></div>`).join("")}
       </div>`).join("")}
     </div>`;
   };
@@ -1134,7 +1139,8 @@ function priceLocals(r, nationalDate) {
     return `<div class="plocal">${label}${when}</div>
       <div class="price ${ch.cls}">${won(x.loc.avg)}<small>원</small></div>
       <div class="chg ${ch.cls}">${ch.text}</div>
-      <div class="range">${vsNational(x.loc.avg, r.avg).text}</div></div>`;
+      <div class="range">${vsNational(x.loc.avg, r.avg).text}</div>${
+        x.loc.conv ? `<div class="range">${esc(r.unit)} 값으로 바꿔 계산했어요</div>` : ""}</div>`;
   }).join("");
 }
 
@@ -1151,9 +1157,9 @@ function corpTabs(c) {
   const grades = mergeGrades(c.grades.filter((g) => g.grade !== "-"));
   const lotDays = Object.keys(c.lots || {}).sort().reverse();
   const tabs = [
-    lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays)],
+    lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays, c.conv)],
     grades.length && ["grades", "등급별",
-      grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${boxes(g.boxes)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
+      grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${amount(g.boxes, c.conv)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
     ["hist", "최근 경매", corpDetail(c)],
   ].filter(Boolean);
   return `<div class="tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? "" : "on"}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>
@@ -1168,13 +1174,13 @@ function localSection({ loc, name: region, color }, r, nationalDate) {
   const when = loc.date !== nationalDate ? ` · ${dayText(loc.date)} 경매` : "";
   // 물량 많은 법인부터. 처음엔 3곳만 보이고 나머지는 '더 보기'로 (지역을 여러 곳 고르면 화면이 너무 길어져서)
   const SHOW = 3;
-  const cards = [...loc.corps].sort((a, b) => (b.boxes || 0) - (a.boxes || 0)).map((c) => {
+  const cards = loc.corps.map((c) => ({ ...c, conv: loc.conv })).sort((a, b) => (b.boxes || 0) - (a.boxes || 0)).map((c) => {
     const gong = /\(공\)/.test(c.corp);
     const hasLots = Object.keys(c.lots || {}).length > 0;
     return `<div class="corp" aria-expanded="false">
       <button class="chead" type="button">
         <div class="ctop">
-          <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${boxes(c.boxes)}</small></div>
+          <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${amount(c.boxes, c.conv)}</small></div>
           <div class="pr"><small>평균</small>${won(c.avg)}원</div>
         </div>
         <div class="copen">눌러서 ${hasLots ? "낙찰 내역·" : ""}자세히 보기 ▾</div>
@@ -1188,7 +1194,8 @@ function localSection({ loc, name: region, color }, r, nationalDate) {
     ? `<details class="morecorps"><summary>${esc(region)} 법인·공판장 ${cards.length - SHOW}곳 더 보기 ▾</summary>${cards.slice(SHOW).join("")}</details>` : "");
   // 지역 평균가는 맨 위 가격 칸에 있으니 여기는 한 줄 요약 + 법인·공판장 카드
   return `<h3>${dot}${esc(region)} 법인·공판장별 가격</h3>
-    <div class="lline">평균 <b>${won(loc.avg)}원</b> · ${boxes(loc.boxes)} 거래${when}<br>
+    <div class="lline">평균 <b>${won(loc.avg)}원</b> · ${amount(loc.boxes, loc.conv)} 거래${when}<br>
+      ${loc.conv ? `${esc(region)} 시장은 1kg씩 거래해서 가격과 물량을 ${esc(r.unit)} 상자로 바꿔 보여 드려요.<br>` : ""}
       <span class="${ch.cls}">${ch.text}</span> · 싼 것 ${won(loc.low)} ~ 비싼 것 ${won(loc.high)}원</div>
     ${corps}`;
 }
