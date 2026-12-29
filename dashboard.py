@@ -384,11 +384,24 @@ PROVINCE = {
 
 
 def lot_origin(name: str | None) -> str:
-    """낙찰 한 건의 산지: 시·도만 짧게 줄이고 읍·면·리까지 남긴다 ('전남 담양군 수북면 궁산리') — 내 물건 찾기용."""
+    """낙찰 한 건의 산지: 시·도는 짧게, 읍·면·동까지만 ('경남 진주시 가좌동').
+
+    원본은 우편번호로 찾은 주소라 아파트·건물 이름, 번지, 마을(리)까지 붙어 온다.
+    공개 앱에서 출하한 사람을 짐작할 수 있으므로 그 뒤는 버린다. 내 물건은 출하번호로 찾는다.
+    """
     parts = (name or "").split()
-    if parts:
-        parts[0] = PROVINCE.get(parts[0], parts[0])
-    return " ".join(parts)
+    if not parts:
+        return ""
+    out = [PROVINCE.get(parts[0], parts[0])]
+    for t in parts[1:]:
+        m = re.match(r"[가-힣]+\d*동(?=\d|$)", t)
+        if m or re.fullmatch(r"[가-힣]+\d*[읍면]", t):
+            out.append(m[0] if m else t)
+            break
+        if t != "광주" and not re.fullmatch(r"[가-힣]+[시군구]", t):
+            break
+        out.append(t)
+    return " ".join(out)
 
 
 LOT_DAYS = 5  # 법인마다 낙찰 내역을 보여줄 최근 경매일 수
