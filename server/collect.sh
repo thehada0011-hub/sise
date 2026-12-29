@@ -12,3 +12,5 @@ if [ "$H" -ge 8 ] && [ "$H" -lt 17 ]; then DAYS=1; else DAYS=3; fi
 python3 collector.py --days "$DAYS" --no-excel --keep-days 70
 # 화면을 올린 뒤에, 2년 그래프용 지난 시세를 하루 한도(10,000번) 안에서 조금씩 받는다
 python3 history.py --max-requests 1400
+# 앱 화면이 배포될 시간을 준 뒤(위 작업이 10분쯤 걸린다) 즐겨찾기 시세 알림을 하루 한 번 보낸다. 키 파일이 없으면 건너뛴다
+python3 server/push.py

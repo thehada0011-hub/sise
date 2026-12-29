@@ -18,3 +18,6 @@ site_pc/
 *.jks
 *.keystore
 keystore.properties
+# 알림 보내기용 Firebase 비밀 키: 절대 올리지 않는다
+*firebase*key*.json
+*firebase-adminsdk*.json

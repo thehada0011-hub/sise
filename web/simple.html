@@ -66,11 +66,11 @@
   #intro p { position: absolute; left: 0; right: 0; bottom: calc(40px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; font-size: 1.15rem; font-weight: 700; }
   #intro.open { background: none; pointer-events: none; }
   @media (prefers-reduced-motion: no-preference) {
-    #intro .top { animation: introTop .5s cubic-bezier(.2, .8, .2, 1) both; }
-    #intro .bot { animation: introBot .5s cubic-bezier(.2, .8, .2, 1) both; }
-    #intro p { animation: introText .35s ease-out .45s both; }
+    #intro .top { animation: introTop .9s cubic-bezier(.2, .8, .2, 1) both; }
+    #intro .bot { animation: introBot .9s cubic-bezier(.2, .8, .2, 1) both; }
+    #intro p { animation: introText .5s ease-out .8s both; }
     #intro.open .top { transform: translateY(-101%); } #intro.open .bot { transform: translateY(101%); }
-    #intro.open .half { animation: none; transition: transform .42s cubic-bezier(.6, 0, .8, .4); }
+    #intro.open .half { animation: none; transition: transform .6s cubic-bezier(.6, 0, .8, .4); }
   }
   @media (prefers-reduced-motion: reduce) { #intro.open { opacity: 0; } }
   @keyframes introTop { from { transform: translateY(-100%); } to { transform: none; } }
@@ -266,6 +266,12 @@
   /* 즐겨찾기 카드 */
   .fcard { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: var(--r);
     padding: 16px 18px; margin-bottom: 12px; }
+  .alertbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: max(3.2rem, 48px); margin-top: 10px; padding: 6px 14px;
+    border: 2px solid var(--green); border-radius: var(--rc); background: var(--card); color: var(--green); font: inherit; font-size: 1.15rem; font-weight: 800; }
+  .alertbtn svg { width: 1.4em; height: 1.4em; flex: none; }
+  .alertbtn.on { background: var(--green); color: var(--card); }
+  .alertbtn:disabled { opacity: .6; }
+  .favwrap { margin-bottom: 18px; } .favwrap .fcard { margin-bottom: 0; } .favwrap .alertbtn { margin-top: 6px; }
   .fcard .name { font-size: 1.6rem; font-weight: 800; }
   .fcard .name span { font-size: 1.2rem; font-weight: 600; color: var(--ink2); margin-left: 6px; }
   .fcard .unit { font-size: 1.05rem; color: var(--ink2); }
@@ -434,7 +440,7 @@
 </div>
 <script>
 // 앱을 새로 켰을 때 한 번만 보여 준다 (화면을 오가거나 새 버전으로 바뀔 때, 공유받은 품목 주소로 들어올 때는 안 나온다).
-// 시세를 받는 동안을 덮는 화면이라, 시세가 와 있으면 1.2초, 늦어도 3초 뒤에는 열린다. 누르면 바로 넘어간다.
+// 시세를 받는 동안을 덮는 화면이라, 시세가 와 있으면 2.2초, 늦어도 3.5초 뒤에는 열린다. 누르면 바로 넘어간다.
 const intro = (() => {
   const el = document.getElementById("intro"), t0 = Date.now();
   let seen = true;
@@ -446,11 +452,11 @@ const intro = (() => {
     if (done) return;
     done = true;
     el.classList.add("open");
-    setTimeout(() => el.remove(), 450);
+    setTimeout(() => el.remove(), 650);
   };
   el.addEventListener("pointerdown", open);
-  setTimeout(open, 3000);
-  return { ready() { setTimeout(open, Math.max(0, 1200 - (Date.now() - t0))); } };
+  setTimeout(open, 3500);
+  return { ready() { setTimeout(open, Math.max(0, 2200 - (Date.now() - t0))); } };
 })();
 </script>
 <div class="topbar"><div class="in">
@@ -469,6 +475,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const synth = window.speechSynthesis;
 
 const ICON = {
+  bell: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none"/></svg>`,
   speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`,
   star: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`,
   news: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/></svg>`,
@@ -533,7 +540,84 @@ function toggleFav(f) {
   const favs = getFavs();
   const on = !isFav(f);
   store.set("favs", on ? [...favs, { item: f.item, variety: f.variety || "", unit: f.unit || "" }] : favs.filter((x) => favKey(x) !== favKey(f)));
+  if (!on && hasAlert(f)) { store.set("alerts", getAlerts().filter((k) => k !== favKey(f))); syncAlerts(); }
   return on;
+}
+
+/* ---------------- 즐겨찾기 시세 알림 ----------------
+   앱 1.3부터 들어 있는 기능이라, 없으면(웹·예전 앱) 버튼을 보여 주지 않는다.
+   품목마다 정해진 '주제'를 휴대폰이 직접 구독한다. 주제 이름은 server/push.py의 topic과 같아야 한다. */
+const push = () => window.Capacitor?.Plugins?.FirebaseMessaging;
+const alertTopic = (key) => "p1." + encodeURIComponent(key).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+const getAlerts = () => { const v = store.get("alerts", null); return Array.isArray(v) ? v.filter((k) => typeof k === "string") : []; };
+const hasAlert = (f) => getAlerts().includes(favKey(f));
+const alertLabel = (on) => `${ICON.bell(on)}<span>${on ? "시세 알림 켜짐" : "시세 알림 받기"}</span>`;
+const alertBtn = (f) => push() ? `<button class="alertbtn ${hasAlert(f) ? "on" : ""}" aria-pressed="${hasAlert(f)}" data-alert="${esc(JSON.stringify([f.item, f.variety || "", f.unit || ""]))}">${alertLabel(hasAlert(f))}</button>` : "";
+// 고른 알림과 휴대폰이 실제로 구독한 주제를 맞춘다. 인터넷이 끊겨 못 맞춘 것은 다음에 앱을 켤 때 다시 한다.
+let alertSync = Promise.resolve(true);
+const syncAlerts = () => (alertSync = alertSync.then(syncAlertsNow, syncAlertsNow));
+async function syncAlertsNow() {
+  const p = push();
+  const want = getAlerts().map(alertTopic);
+  let done = store.get("alertsDone", null) || { token: "", topics: [] };
+  if (!p || (!want.length && !done.topics.length)) return true;
+  try {
+    const { token } = await p.getToken();
+    if (token !== done.token) done = { token, topics: [] };  // 새 휴대폰으로 옮겼거나 다시 깔았으면 처음부터 구독한다
+    for (const topic of want.filter((t) => !done.topics.includes(t))) {
+      await p.subscribeToTopic({ topic });
+      done.topics.push(topic); store.set("alertsDone", done);
+    }
+    for (const topic of done.topics.filter((t) => !want.includes(t))) {
+      await p.unsubscribeFromTopic({ topic });
+      done.topics = done.topics.filter((t) => t !== topic); store.set("alertsDone", done);
+    }
+    return true;
+  } catch { return false; }
+}
+async function toggleAlert(btn) {
+  if (btn.disabled) return;
+  const [item, variety, unit] = JSON.parse(btn.dataset.alert);
+  const f = { item, variety, unit }, key = favKey(f), on = !hasAlert(f);
+  btn.disabled = true;
+  try {
+    if (on) {
+      const { receive } = await push().requestPermissions();
+      if (receive !== "granted") { say("휴대폰 설정에서 ‘오늘공판’ 알림을 켜 주세요."); return; }
+      if (!isFav(f)) toggleFav(f);
+    }
+    const before = getAlerts();
+    store.set("alerts", on ? [...before, key] : before.filter((k) => k !== key));
+    const ok = await syncAlerts();
+    if (on && !ok) {
+      store.set("alerts", getAlerts().filter((k) => k !== key));
+      say("알림을 켜지 못했어요. 인터넷 연결을 확인해 주세요.");
+      return;
+    }
+    say(on ? "그날 시세가 나오면 하루 한 번 알려 드려요." : "시세 알림을 껐어요.");
+  } catch { say("알림을 바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요."); }
+  finally {
+    btn.disabled = false;
+    paintAlerts();
+    if (isFav(f)) paintFavBtn(true);
+  }
+}
+function paintAlerts() {
+  document.querySelectorAll("[data-alert]").forEach((b) => {
+    const [item, variety, unit] = JSON.parse(b.dataset.alert), on = hasAlert({ item, variety, unit });
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = alertLabel(on);
+  });
+}
+const paintFavBtn = (on) => { const b = $("favBtn"); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ICON.star(on)}<span>${on ? "즐겨찾기 됨" : "즐겨찾기"}</span>`; } };
+function startAlerts() {
+  const p = push();
+  if (!p) return;
+  p.createChannel?.({ id: "price", name: "즐겨찾기 시세", description: "즐겨찾기한 품목의 그날 시세", importance: 3 })?.catch?.(() => {});
+  p.addListener("notificationActionPerformed", (e) => {  // 알림을 누르면 그 품목 화면으로
+    const d = e?.notification?.data;
+    if (d?.item) location.hash = itemHash(d.item, d.variety, d.unit);
+  });
+  syncAlerts();
 }
 
 // 휴대폰 설정의 '글자 크기' 배율 (앱에서만 1보다 크거나 작다)
@@ -1244,6 +1328,7 @@ async function viewItem(name, variety, unit) {
       <div class="range">싼 것 ${won(r.low)}원 ~ 비싼 것 ${won(r.high)}원</div>
       ${priceLocals(r, data.date)}
     </div>
+    ${alertBtn(fav)}
     ${yearTip(r, data.date)}
     <h3>최근 두 달 가격</h3>
     <div class="panel">${chart(r.trend, r.locals)}
@@ -1261,8 +1346,8 @@ async function viewItem(name, variety, unit) {
   $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date));
   $("favBtn").addEventListener("click", (e) => {
     const on = toggleFav(fav);
-    e.currentTarget.classList.toggle("on", on);
-    e.currentTarget.innerHTML = `${ICON.star(on)}<span>${on ? "즐겨찾기 됨" : "즐겨찾기"}</span>`;
+    paintFavBtn(on);
+    paintAlerts();
     say(on ? "즐겨찾기에 넣었어요." : "즐겨찾기에서 뺐어요.");
   });
   $("mktPanel").addEventListener("click", (e) => {
@@ -1324,16 +1409,17 @@ async function favCards(favs, compact = false) {
     return `<button class="frow cmp" data-go="${go}"><div class="ftop"><div class="fl">${head}</div>${rangeTag(r)}</div>
       <div class="pgrid"><div class="lb">전국</div>${priceOf(r)}${locals}</div></button>`;
   }).join("")}</div>`;
+  const wrap = (f, card) => push() ? `<div class="favwrap">${card}${alertBtn(f)}</div>` : card;
   return favs.map((f) => {
     const d = results[f.item];
     const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
     const head = `<div class="name">${esc(f.item)}${f.variety && f.variety !== f.item ? `<span>${esc(f.variety)}</span>` : ""}</div><div class="unit">${esc(f.unit)} 기준 · 전국 평균</div>`;
-    if (!r) return `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}<div class="range">최근 거래가 없어요</div></button>`;
+    if (!r) return wrap(f, `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}<div class="range">최근 거래가 없어요</div></button>`);
     const ch = changeInfo(r.avg, r.prev_avg);
     const older = d.date !== base.date ? `<div class="range">${dayText(d.date)} 경매</div>` : "";
     const local = r.locals.filter((x) => x.loc).map((x) => `<div class="flocal"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)} 평균 <b>${won(x.loc.avg)}원</b></div>`).join("");
-    return `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}
-      <div class="price">${won(r.avg)}<small>원</small></div><div class="chg ${ch.cls}">${ch.text}</div>${local}${older}</button>`;
+    return wrap(f, `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}
+      <div class="price">${won(r.avg)}<small>원</small></div><div class="chg ${ch.cls}">${ch.text}</div>${local}${older}</button>`);
   }).join("");
 }
 
@@ -1363,6 +1449,8 @@ function viewSearch() {
 }
 
 document.addEventListener("click", (e) => {
+  const al = e.target.closest("[data-alert]");
+  if (al) { toggleAlert(al); return; }
   const g = e.target.closest("[data-go]");
   if (g) go(g.dataset.go);
   // 내 지역 고르기: 눌러서 넣고 빼기 → 다 골랐어요 / 고르지 않기
@@ -1434,6 +1522,7 @@ let loadedAt = 0;
   if (getRegionCodes() == null && (!location.hash || location.hash === "#/")) location.replace("#/region");
   route();
   intro.ready();
+  startAlerts();
 })();
 
 // 홈 화면 앱은 껐다 켜도 뒤에서 계속 살아 있어 처음 받은 시세를 며칠씩 보여줄 수 있다.
