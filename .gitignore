@@ -21,3 +21,5 @@ keystore.properties
 # 알림 보내기용 Firebase 비밀 키: 절대 올리지 않는다
 *firebase*key*.json
 *firebase-adminsdk*.json
+# Firebase 앱 설정 파일: PC에만 둔다
+google-services.json

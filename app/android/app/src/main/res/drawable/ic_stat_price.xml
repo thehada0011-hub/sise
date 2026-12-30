@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- 알림 표시줄 아이콘: 안드로이드가 흰색 한 가지로 칠한다 -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.5a6.5,6.5 0,0 0,-6.5 6.5c0,5.6 -2.5,7.5 -2.5,7.5v1.5h18v-1.5s-2.5,-1.9 -2.5,-7.5a6.5,6.5 0,0 0,-6.5 -6.5zM9.5,19.5a2.5,2.5 0,0 0,5 0z"/>
+</vector>

@@ -33,6 +33,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <!-- 시세 알림: 알림을 켠 사람만 구글 메시지 서비스에 등록한다 (앱을 켜기만 해서는 등록하지 않음) -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_price" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notify" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="price" />
     </application>
 
     <!-- Permissions -->
