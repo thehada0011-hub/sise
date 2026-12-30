@@ -124,12 +124,89 @@
   .nline span { flex: 1; min-width: 0; } .nline b { display: block; font-weight: 800; }
   .nline .nt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .nline i { flex: none; font-style: normal; font-weight: 800; }
-  .nlist { display: grid; gap: 10px; margin-bottom: 18px; }
-  .nlist a { display: block; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); padding: 12px 14px; color: var(--ink);
-    text-decoration: none; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
-  .nlist a.pest { background: var(--warn-bg); }
-  .nlist small { display: block; margin-top: 4px; font-size: max(1rem, var(--min)); font-weight: 600; color: var(--ink2); }
-  .nlist em { display: inline-block; font-style: normal; font-size: max(0.95rem, var(--min)); font-weight: 800; margin-bottom: 4px; }
+  .page.news { display: flex; flex-direction: column; gap: 10px; }
+  .page.news > h3 { margin-bottom: 4px; }
+  .nitem, .nact { flex: none; border-radius: var(--r); padding: 16px 18px; text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; }
+  .nitem { background: var(--card); color: var(--ink); }
+  .nitem b { display: block; font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+  .nitem small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 10px; font-size: max(1.05rem, var(--min)); font-weight: 600; color: var(--ink2); }
+  .nitem small i { font-style: normal; font-weight: 800; color: var(--green); }
+  .ntags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .ntags em { padding: 3px 10px; border-radius: var(--rc); background: var(--soft); color: var(--green); font-style: normal; font-size: max(1rem, var(--min)); font-weight: 800; }
+  .ntags .mine { background: var(--brand); color: var(--on-brand); }
+  .nact { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); color: var(--ink); }
+  .nact b { display: block; color: var(--green); font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
+  .nact small { display: block; margin-top: 3px; font-size: max(1.1rem, var(--min)); font-weight: 600; line-height: 1.4; }
+  .nact small { color: var(--ink2); }
+  .nact i { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding-bottom: 3px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-style: normal; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+  /* 얼마 받을까: 품목과 상자 수를 넣으면 지역별 예상 금액 */
+  .calc { position: relative; isolation: isolate; padding-top: 8px; }
+  .calc::before { content: ""; position: absolute; z-index: -1; inset: -2px -16px auto; height: 8rem; border-radius: 0 0 28px 28px; background: linear-gradient(var(--head), var(--head2)); }
+  .kbox { padding: 18px; border-radius: var(--r); background: var(--card); }
+  .kbox + .kbox { margin-top: 12px; }
+  .calc label, .calc .clab { display: block; margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; color: var(--ink2); }
+  .cchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .cchips button { min-height: max(3rem, 48px); padding: 6px 16px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: 1.15rem; font-weight: 700; }
+  .cchips .on { background: var(--brand); color: var(--on-brand); }
+  .cchips .find { background: transparent; color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
+  .calc select, .calc input { width: 100%; min-width: 0; min-height: max(3.4rem, 48px); padding: 8px 14px; border: 2px solid var(--ink2); border-radius: var(--rc); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; }
+  .calc select { margin-bottom: 18px; }
+  /* 판매 일지 */
+  .calc .sday { width: 100%; margin-bottom: 0; font-size: 1.2rem; }
+  .sbtn { width: 100%; min-height: max(3.5rem, 48px); margin-top: 12px; border: 0; border-radius: var(--rc); background: var(--brand); color: var(--on-brand); font-size: 1.25rem; font-weight: 800; }
+  .sbtn:disabled { background: var(--soft); color: var(--green); }
+  .calc .smore { margin-top: 12px; background: var(--card); }
+  .kbox .smore { margin-top: 10px; background: var(--soft); }
+  .snav { display: grid; grid-template-columns: max(3.2rem, 48px) minmax(0, 1fr) max(3.2rem, 48px); align-items: center; gap: 8px; text-align: center; }
+  .snav b { font-size: 1.4rem; font-weight: 800; }
+  .snav button { min-height: max(3.2rem, 48px); border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-size: 1.6rem; font-weight: 800; line-height: 1; }
+  .snav + .plabel { margin-top: 14px; }
+  .smonth { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: max(3.2rem, 48px); padding: 6px 2px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; font-weight: 700; }
+  .smonth span { min-width: 0; } .smonth span small { display: inline-block; white-space: nowrap; margin-left: 8px; font-size: max(1rem, var(--min)); font-weight: 600; color: var(--ink2); }
+  .smonth b { font-variant-numeric: tabular-nums; white-space: nowrap; } .smonth[aria-current] { color: var(--green); }
+  .kbox .gnote + .smonth { margin-top: 14px; }
+  .sale { border-top: 1px solid var(--line); } h3 + .sale { border-top: 0; }
+  .sale > summary { -webkit-tap-highlight-color: transparent; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 14px 0; min-height: 48px; cursor: pointer; list-style: none; }
+  .sale > summary::-webkit-details-marker { display: none; }
+  .sale summary b { display: block; font-size: 1.25rem; font-weight: 700; } .sale summary small { display: block; font-size: max(1rem, var(--min)); color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .sale .sr { margin-left: auto; text-align: right; } .sale .sr b { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .sale .sr small { color: var(--green); font-weight: 700; }
+  .sale .sedit { padding: 0 0 16px; }
+  .sacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .sacts button { min-height: max(3.2rem, 48px); border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: 1.15rem; font-weight: 700; }
+  .sacts .save { background: var(--brand); color: var(--on-brand); } .sacts .sure { background: var(--up-bg); color: var(--up); }
+  /* 낙찰 내역의 내 출하를 계산으로 넘기는 단추 */
+  .sline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: 2px 0 4px; }
+  .smine { min-height: 44px; margin-left: auto; padding: 4px 12px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-size: max(1.05rem, var(--min)); font-weight: 800; white-space: nowrap; }
+  .shipbox > b { display: block; font-size: 1.4rem; font-weight: 800; word-break: keep-all; }
+  .shipbox > small { display: block; font-size: max(1.05rem, var(--min)); color: var(--ink2); word-break: keep-all; }
+  .slots { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; font-variant-numeric: tabular-nums; }
+  .slots span, .slots b { white-space: nowrap; } .slots div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 1.2rem; } .slots b { font-weight: 800; }
+  .slots .sum { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 800; }
+  .cprice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .cprice input { font-size: 1.8rem; font-weight: 800; text-align: right; padding: 4px 14px; font-variant-numeric: tabular-nums; }
+  .cfill { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
+  .cfill button { min-height: 48px; padding: 6px 14px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: max(1.05rem, var(--min)); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cfill b { color: var(--green); }
+  .cnum { display: grid; grid-template-columns: max(3.4rem, 48px) minmax(0, 1fr) max(3.4rem, 48px); gap: 8px; }
+  .cnum input { text-align: center; font-size: 1.8rem; font-weight: 800; padding: 4px; font-variant-numeric: tabular-nums; }
+  .cnum button { border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-size: 1.9rem; font-weight: 800; line-height: 1; padding: 0; }
+  .csum { margin-top: 10px; font-size: 1.1rem; color: var(--ink2); text-align: center; }
+  .cres .plabel { font-size: 1.15rem; font-weight: 700; color: var(--ink2); word-break: keep-all; }
+  .cres .price { margin-top: 4px; font-size: min(3.2rem, 13.5vw); white-space: nowrap; }
+  .cres .price.long { font-size: min(1.6rem, 7vw); }
+  .cres .gnote { margin: 8px 0 0; padding: 0; word-break: keep-all; }
+  .cres > h3 { margin: 0 0 4px; }
+  .kbox.cfee { padding-top: 10px; padding-bottom: 10px; } .kbox.cfee[open] { padding-bottom: 18px; }
+  .cfee summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+  .cfee summary::-webkit-details-marker { display: none; }
+  .cfee summary b { display: block; font-size: 1.35rem; font-weight: 800; } .cfee summary small { display: block; font-size: max(1.05rem, var(--min)); font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .cfee summary i { flex: none; padding: 8px 14px; border-radius: var(--rc); background: var(--soft); color: var(--green); font-style: normal; font-size: max(1.1rem, var(--min)); font-weight: 800; white-space: nowrap; }
+  .cfee summary i::after { content: "펼치기 ▾"; } .cfee[open] summary i::after { content: "접기 ▴"; }
+  .calc .cf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 8.2rem) 1.3rem; align-items: center; gap: 0 8px; padding: 10px 0; }
+  .calc .cf label { margin: 0; color: var(--ink); word-break: keep-all; }
+  .cf small { display: block; font-size: max(1rem, var(--min)); font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .calc .cf input { padding: 8px 12px; text-align: right; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  .cfee .gnote { margin: 4px 0 0; word-break: keep-all; }
   .popnote { font-size: 1.05rem; color: var(--ink2); text-align: center; padding: 12px 8px 0; }
   /* 검색 판: 화면 맨 아래에 늘 고정. 맨 끝 글이 가리지 않게 .homewrap 아래를 비워 둔다 */
   .home-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; max-width: 430px; margin: 0 auto;
@@ -421,7 +498,7 @@
   .ptabs button { flex: 1 0 auto; min-width: 48px; min-height: max(3.4rem, 48px); padding: 4px 8px; border: 0; border-radius: var(--rc); background: transparent; color: var(--ink2); font: inherit; font-size: max(1.15rem, var(--min)); font-weight: 700; white-space: nowrap; }
   .ptabs [aria-current] { background: var(--brand); color: var(--on-brand); font-weight: 800; }
   /* 처음 한 번: 실제 화면의 단추에 동그라미를 치고 화살표로 알려 준다 */
-  .coach { position: fixed; inset: 0; z-index: 45; overflow: hidden; }
+  .coach { position: fixed; inset: 0; z-index: 45; overflow: hidden; touch-action: none; }
   .coach svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .coach .ink { fill: none; stroke: var(--mark); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
   .cbox { position: absolute; left: 16px; right: 16px; max-width: 398px; margin: 0 auto; width: fit-content; text-align: center; color: var(--veil-ink); word-break: keep-all; background: var(--cloud); box-shadow: 0 0 18px 14px var(--cloud); border-radius: var(--r); }
@@ -511,6 +588,7 @@ const ICON = {
   speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`,
   star: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`,
   news: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/></svg>`,
+  calc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 8a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1zM8 14v.01M12 14v.01M16 14v.01M8 17v.01M12 17v.01M16 17v.01"/></svg>`,
   search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>`,
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>`,
 };
@@ -790,7 +868,9 @@ function route() {
   document.body.classList.remove("paged");
   if (path.startsWith("/item/")) return viewItem(decodeURIComponent(path.slice(6)), params.get("v"), params.get("u"));
   if (path === "/fav") return viewFav();
-  if (path === "/search") return viewSearch();
+  if (path === "/search") return viewSearch(params.get("for") === "calc");
+  if (path === "/calc") return viewCalc(params.get("ship") ? shipPick : null);
+  if (path === "/log") return viewLog();
   if (path === "/region") return viewRegion();
   if (path === "/news") return viewNews();
   viewHome();
@@ -804,7 +884,7 @@ async function viewHome() {
   const favs = getFavs();
   const actions = `<div class="home-actions">
       <button class="tile" data-go="#/search">${ICON.search}시세 검색</button>
-      <button class="tile" data-go="#/news">${ICON.news}농사 소식${unreadNews().length ? `<span class="new">새 소식</span>` : ""}</button>
+      <button class="tile" data-go="#/calc">${ICON.calc}얼마 받을까</button>
     </div>`;
   const reg = myRegions().map(regionName).join("·");
   const render = (list) => {
@@ -821,7 +901,7 @@ async function viewHome() {
   const cards = favs.length ? await favCards(favs, true) + `<div style="margin-top:12px">${moodCard()}</div>`
     : `${moodCard()}<div class="popnote">아래 <b>시세 검색</b>으로 품목을 찾아 <b>☆ 즐겨찾기</b>를 누르면<br>여기에 내 품목 시세가 모여요.</div>`;
   if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
-  $("view").querySelector(".home-favs").innerHTML = `${cards}<button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
+  $("view").querySelector(".home-favs").innerHTML = `${cards}<button class="more-btn gopen" data-go="#/log">판매 일지</button><button class="more-btn gopen" data-go="#/news">농사 소식과 지원금 찾기</button><button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
   $("coachAgain").addEventListener("click", () => { store.set("coach", {}); window.scrollTo(0, 0); coach("home", 200); });
   coach("home", 900);
 }
@@ -833,7 +913,7 @@ const newsFavs = (n) => [...new Set(getFavs().map((f) => f.item))].filter((item)
 const newsDay = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8)}`;
 // 소식 화면을 열면 그때 있던 소식은 읽은 것으로 친다 (휴대폰 안에만 저장)
 const unreadNews = () => { const read = store.get("newsRead", []); return (base.news || []).filter((n) => !read.includes(n.url)); };
-// 첫 화면 한 줄: 아직 안 읽은 병해충 소식이 있을 때만 (내 품목 것 먼저). 나머지는 아래 '농사 소식' 단추로 본다
+// 첫 화면 한 줄: 아직 안 읽은 병해충 소식이 있을 때만 (내 품목 것 먼저). 나머지는 첫 화면 끝의 '농사 소식' 단추로 본다
 function newsLine() {
   const pests = unreadNews().filter((n) => n.pest), n = pests.find((x) => newsFavs(x).length) || pests[0];
   if (!n) return "";
@@ -843,23 +923,32 @@ function newsLine() {
 }
 function viewNews() {
   $("title").textContent = "농사 소식";
-  const list = base.news || [];
+  const list = base.news || [], week = Date.parse(base.date) - 7 * 864e5;
+  const fresh = new Set(unreadNews().filter((n) => Date.parse(n.date) >= week).map((n) => n.url));  // 일주일 안에 나왔고 아직 안 본 것
   if (list.length) store.set("newsRead", list.map((n) => n.url));
+  const kindOf = (n) => n.pest ? "pest" : n.kind || "aid";
   const card = (n) => {
     const mine = newsFavs(n);
-    return `<a class="${n.pest ? "pest" : ""}" href="${esc(n.url)}" target="_blank" rel="noopener">${mine.length ? `<em>내 품목 ${esc(mine.join("·"))}</em><br>` : ""}${esc(n.title)}
-      <small>농림축산식품부 · ${newsDay(n.date)} · 원문 보기 ›</small></a>`;
+    const tags = `${mine.length ? `<em class="mine">내 품목 ${esc(mine.slice(0, 2).join("·"))}</em>` : ""}${fresh.has(n.url) ? `<em>새 소식</em>` : ""}`;
+    return `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener">${tags ? `<span class="ntags">${tags}</span>` : ""}<b>${esc(n.title)}</b><small>${+n.date.slice(5, 7)}월 ${+n.date.slice(8)}일<i>자세히 보기 ›</i></small></a>`;
   };
-  const part = (title, items) => items.length ? `<h2>${title}</h2><div class="nlist">${items.map(card).join("")}</div>` : "";
-  $("view").innerHTML = `${part("⚠ 병해충 소식", list.filter((n) => n.pest))}
-    <h2>작물별 병해충 정보</h2>
-    <div class="nlist"><a href="https://ncpms.rda.go.kr/npms/NewIndcUserListR.np" target="_blank" rel="noopener">이번 달 병해충 경보·예보 보기
-      <small>농촌진흥청 국가농작물병해충관리시스템 ›</small></a>
-      <a href="tel:1544-8572">병이 의심되면 전화로 물어보기
-      <small>농촌진흥청 농업기술상담 1544-8572 · 평일 9시~18시</small></a></div>
-    ${part("새 소식", list.filter((n) => !n.pest))}
-    ${list.length ? "" : `<div class="popnote">지금은 새로 들어온 소식이 없어요.</div>`}
-    <div class="about">소식 제목 출처: 농림축산식품부 보도자료·설명자료<br>누르면 해당 기관 누리집이 열려요.</div>`;
+  // 내 품목 소식을 먼저 (나머지 순서는 그대로)
+  const of = (kind) => list.filter((n) => kindOf(n) === kind).sort((x, y) => !!newsFavs(y).length - !!newsFavs(x).length);
+  const cards = (kind, none) => { const l = of(kind); return l.length ? l.map(card).join("") : `<div class="nitem"><b>${none}</b></div>`; };
+  const act = (href, big, small) => `<a class="nact" href="${href}"${href.startsWith("tel:") ? "" : ` target="_blank" rel="noopener"`}><span><b>${big}</b><small>${small}</small></span><i aria-hidden="true">›</i></a>`;
+  const pages = [
+    ["병해충", "병해충 소식", cards("pest", "요즘 새로 나온 병해충 소식이 없어요.")
+      + act("https://ncpms.rda.go.kr/npms/NewIndcUserListR.np", "이번 달 조심할 병해충", "농촌진흥청 예보 보기")],
+    ["지원금", "지원금과 제도", act("https://www.nongupez.go.kr/", "내가 받을 지원금 찾기", "농식품부 농업e지") + cards("aid", "요즘 새로 나온 지원 소식이 없어요.")],
+    ["가격", "가격과 생산량", cards("price", "요즘 새로 나온 가격 소식이 없어요.")],
+    ["상담", "물어보기와 날씨", act("tel:1544-8572", "농사 상담 전화", "1544-8572 농촌진흥청<br>평일 9시~18시")
+      + act("tel:1899-0072", "지원금 신청 문의", "1899-0072 농업e지<br>평일 9시~18시") + act("https://www.weather.go.kr/w/index.do", "우리 동네 날씨", "기상청 날씨누리")],
+  ];
+  $("view").innerHTML = `<div class="pagewrap"><div class="pinfo">농림축산식품부 발표에서 골랐어요</div>
+    <div class="pstage"><div class="pager" tabindex="-1">${pages.map(([, title, body]) => `<section class="page news"><h3>${title}</h3>${body}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint off"></div></div>
+    <nav class="ptabs" aria-label="소식 종류">${pages.map(([tab]) => `<button type="button">${tab}</button>`).join("")}</nav></div>`;
+  document.body.classList.add("paged");
+  startPager();
 }
 
 // '요즘 시세 흐름': 거래 많은 품목들이 지난 4주 평균보다 올랐는지 (예측 없이 지금 상태만)
@@ -934,12 +1023,26 @@ const COACH = {
   home: [
     { at: "#sizeBtn", big: "글씨가 작으면 누르세요", small: "누를 때마다 커져요" },
     { at: '.home-bar [data-go="#/search"]', big: "여기서 품목을 찾으세요", small: "풋고추, 딸기처럼 쓰면 돼요" },
+    { at: '.home-bar [data-go="#/calc"]', big: "팔면 얼마 받을지 계산해요", small: "판매 일지에 적어 둘 수도 있어요" },
   ],
+  // 얼마 받을까: 처음 열 때(calc), 처음 금액이 나왔을 때(save), 낙찰 내역에서 처음 넘어왔을 때(ship)
+  calc: [
+    { at: "#cPrice", scroll: true, keep: () => true, big: "한 상자 가격을 넣으세요", small: "상자 수도 넣으면 받을 돈이 바로 나와요" },
+    { at: ".cfee summary", scroll: true, keep: () => true, big: "빼는 돈도 넣으세요", small: "상자값, 운임, 수수료를 한 번 넣어 두면 다음에도 그대로예요" },
+  ],
+  // 낙찰 내역을 처음 펼쳤을 때: 내 출하를 찾아 계산으로 넘기는 길
+  lots: [
+    { at: ".corp[aria-expanded='true'] .pane.on .lfind", scroll: true, keep: () => true, big: "내 출하번호로 찾으세요", small: "번호를 쓰면 내가 낸 것만 남아요" },
+    { at: ".corp[aria-expanded='true'] .pane.on .pane.on .smine", scroll: true, big: "내 것이면 여기를 누르세요", small: "상자 수와 낙찰가가 그대로 넘어가 받을 돈이 나와요" },
+  ],
+  // 안내 중에 동그라미를 눌러도 남의 출하가 내 일지에 적히지 않게 keep으로 둔다
+  save: [{ at: "#cLog:not(:disabled)", scroll: true, keep: () => true, big: "누르면 판매 일지에 적혀요", small: "이번 달과 한 해 동안 받은 돈을 더해 드려요" }],
   item: [
     { at: "#favBtn", big: () => $("favBtn").classList.contains("on") ? "즐겨찾기 됐어요" : "즐겨찾기 하세요", small: "앱을 열면 첫 화면에 바로 나와요", keep: () => $("favBtn").classList.contains("on") },
     { at: ".ptabs button:nth-child(2)", big: "누르면 그래프가 나와요", small: "화면을 옆으로 밀어도 돼요" },
   ],
 };
+COACH.ship = [COACH.calc[1], COACH.save[0]];
 const coachSeen = (key) => !!store.get("coach", {})[key];
 // 화면이 뜨고 wait 뒤에 시작한다. 그사이 다른 화면으로 갔거나 옆 장으로 넘겼으면 다음에 보여 준다
 function coach(key, wait) {
@@ -948,7 +1051,8 @@ function coach(key, wait) {
   const begin = () => {
     if (seq !== renderSeq || document.querySelector(".coach")) return;
     if (!$("intro").hidden) return void setTimeout(begin, 500);
-    if (($("view").querySelector(".pager")?.scrollLeft || 0) > 5) return;
+    if (key !== "lots" && ($("view").querySelector(".pager")?.scrollLeft || 0) > 5) return;
+    if (document.activeElement?.matches("input, select") || !document.querySelector(steps[0].at)) return;  // 숫자를 넣는 중에는 끼어들지 않는다
     store.set("coach", { ...store.get("coach", {}), [key]: 1 });
     const el = document.createElement("div");
     el.className = "coach";
@@ -960,7 +1064,8 @@ function coach(key, wait) {
     const draw = () => {
       const st = steps[i], t = document.querySelector(st.at);
       if (!t) return close();
-      t.closest(".page")?.scrollTo(0, t.offsetTop - t.closest(".page").clientHeight * .3);
+      if (!st.scroll) t.closest(".page")?.scrollTo(0, t.offsetTop - t.closest(".page").clientHeight * .3);
+      if (st.scroll) { t.style.scrollMarginTop = `${innerHeight * .28}px`; t.scrollIntoView({ block: "start", behavior: "instant" }); }  // 설명 칸이 아래에 들어가게 위쪽에 둔다
       const r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
       hole = r;
       el.innerHTML = `<svg aria-hidden="true"></svg><div class="cbox"><b>${typeof st.big === "function" ? st.big() : st.big}</b><p>${st.small}</p><button type="button">${i < steps.length - 1 ? "다음" : "알겠어요"}</button></div>`;
@@ -984,7 +1089,7 @@ function coach(key, wait) {
         <path class="ink a3" pathLength="1" d="M${cx - 13} ${ey + dir * 15}L${cx} ${ey}L${cx + 13} ${ey + dir * 15}"/>`;
       el.querySelector("button").focus({ preventScroll: true });
     };
-    const next = () => { if (++i < steps.length) draw(); else close(); };
+    const next = () => { if (++i < steps.length) return draw(); close(); if (key === "calc") window.scrollTo(0, 0); };
     el.addEventListener("click", (e) => {
       const st = steps[i], inHole = hole && e.clientX > hole.left && e.clientX < hole.right && e.clientY > hole.top && e.clientY < hole.bottom;
       // 동그라미 친 단추를 바로 누르면 그 단추가 눌린다 (이미 된 즐겨찾기는 풀리지 않게 그대로 둔다)
@@ -1254,16 +1359,17 @@ function corpDetail(c) {
 
 // 낙찰 내역: 날짜를 고르면 그날 출하(같은 출하번호·산지)마다 몇 상자를 냈고 얼마에 팔렸는지.
 // 출하 = [산지, 출하번호, 첫 낙찰 시각, [[상자 수, 낙찰가], ...]]
-function lotsPane(lots, days, conv) {
+function lotsPane(lots, days, conv, corp) {
   const day = (d) => {
     const ships = lots[d];
     const total = ships.reduce((s, x) => s + x[3].reduce((a, l) => a + l[0], 0), 0);
     return `<div class="pane ${d === days[0] ? "on" : ""}" data-lpane="${d}">
       <div class="lsum">${dayText(d)} · 출하 ${ships.length}건 · ${amount(total, conv)} · 낙찰 시각 순</div>
+      <div class="lsum">내가 낸 것을 찾아 <b>받을 돈 계산</b>을 누르세요</div>
       <div class="lfound" role="status" hidden></div>
       ${ships.map(([origin, spm, t, list]) => `<div class="ship" data-find="${esc(`${origin} ${spm}`)}">
         <div class="shead"><b>${esc(origin || "산지 모름")}</b><span>${amount(list.reduce((a, l) => a + l[0], 0), conv)}</span></div>
-        <div class="smeta">${esc(t || "")}${spm ? ` · 출하번호 ${esc(spm)}` : ""}</div>
+        <div class="sline"><div class="smeta">${esc(t || "")}${spm ? ` · 출하번호 ${esc(spm)}` : ""}</div><button type="button" class="smine" data-ship="${esc(JSON.stringify([d, `${corp.market} ${corp.corp.replace("(공)", "")}`, origin || "", spm || "", t || "", list.map(([q, p]) => [q / (conv || 1), p * (conv || 1)])]))}">받을 돈 계산 ›</button></div>
         ${list.map(([q, p]) => `<div class="lot"><span>${amount(q, conv)}</span><b>${won(p * (conv || 1))}원</b></div>`).join("")}
       </div>`).join("")}
     </div>`;
@@ -1311,7 +1417,7 @@ function corpTabs(c) {
   const grades = mergeGrades(c.grades.filter((g) => g.grade !== "-"));
   const lotDays = Object.keys(c.lots || {}).sort().reverse();
   const tabs = [
-    lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays, c.conv)],
+    lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays, c.conv, c)],
     grades.length && ["grades", "등급별",
       grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${amount(g.boxes, c.conv)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
     ["hist", "최근 경매", corpDetail(c)],
@@ -1428,6 +1534,7 @@ async function viewItem(name, variety, unit) {
     || data.rows.find((x) => favs.some((f) => (f.variety || "") === (x.variety || "") && f.unit === x.unit))
     || data.rows[0];
   const fav = { item: name, variety: r.variety, unit: r.unit };
+  viewing = fav;
   const others = data.rows.filter((x) => x !== r);
   // 찾은 종류가 이번 경매에 없으면 다른 종류를 보여주는 것이라고 알린다
   const swapped = variety && (r.variety !== variety || (unit && r.unit !== unit));
@@ -1537,10 +1644,208 @@ async function favCards(favs, compact = false) {
   }).join("");
 }
 
+/* ---------------- 얼마 받을까 ---------------- */
+// 직접 넣은 한 상자 가격 × 상자 수에서 수수료·상자값·운임을 뺀 금액. 가격은 품목·종류마다 따로 기억한다(prices). 넣은 숫자는 휴대폰 안에만 저장한다.
+const CALC = { item: "", variety: "", unit: "", n: 10, fee: 7, box: 0, boxSum: 0, cost: 0, prices: {} };
+const getCalc = () => ({ ...CALC, ...store.get("calc", {}) });
+const setCalc = (x) => store.set("calc", { ...getCalc(), ...x });
+const calcNum = (v, max) => Math.min(max, Math.max(0, parseFloat(String(v).replace(/[^\d.]/g, "")) || 0));
+// 상자값: 상자로 파는 품목은 한 상자 값(box) × 상자 수, 1kg씩 파는 품목은 몇 상자인지 몰라서 모두 합친 값(boxSum)
+const boxCost = (c) => c.unit === "1kg" ? c.boxSum : c.box * c.n;
+const calcNet = (avg, c) => avg * c.n * (1 - c.fee / 100) - boxCost(c) - c.cost;
+// 품목 화면의 낙찰 내역에서 고른 내 출하: 상자 수와 가격이 낙찰마다 달라서 [[상자 수, 한 상자 값], ...] 그대로 더한다
+let viewing = null, shipPick = null;
+const lotSum = (lots) => lots.reduce((a, [q, p]) => a + q * p, 0);
+const nText = (n) => (+n.toFixed(1)).toLocaleString("ko-KR");
+const lotLines = (lots, u) => `<div class="slots">${lots.map(([q, p]) => `<div><span>${nText(q)}${u}</span><b>${won(p)}원</b></div>`).join("")}<div class="sum"><span>모두 ${nText(lots.reduce((a, [q]) => a + q, 0))}${u}</span><span>${won(lotSum(lots))}원</span></div></div>`;
+async function viewCalc(ship = null) {
+  $("title").textContent = "얼마 받을까";
+  const seq = renderSeq, favs = getFavs();
+  // 출하를 넘겨받았으면 품목·상자 수·평균 가격은 그 출하 것을 쓰고, 수수료·상자값·운임만 저장된 것을 쓴다
+  const cur = () => {
+    if (!ship) return getCalc();
+    const n = ship.lots.reduce((a, [q]) => a + q, 0);
+    return { ...getCalc(), item: ship.item, variety: ship.variety || "", unit: ship.unit, n, prices: { [favKey(ship)]: n ? lotSum(ship.lots) / n : 0 } };
+  };
+  let c = cur();
+  if (!c.item && favs[0]) { setCalc({ item: favs[0].item, variety: favs[0].variety || "", unit: favs[0].unit || "" }); c = getCalc(); }
+  const names = [...new Set([...favs.map((f) => f.item), ...(c.item ? [c.item] : [])])];
+  const chips = `<div class="clab">품목</div><div class="cchips">${names.map((n) => `<button type="button" class="${n === c.item ? "on" : ""}" aria-pressed="${n === c.item}" data-citem="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="find" data-go="#/search?for=calc">${names.length ? "다른 품목" : "품목 찾기"}</button></div>`;
+  const shell = (body, after = "") => { $("view").innerHTML = `<div class="calc"><div class="kbox ${ship ? "shipbox" : ""}">${ship ? "" : chips}${body}</div>${after}</div>`; };
+  if (!c.item) return shell(`<div class="gnote">품목을 고르고 상자 수를 넣으면, 지금 시세로 얼마쯤 받을지 알려 드려요.</div>`);
+  shell(`<div class="gnote">${esc(c.item)} 시세를 불러오는 중…</div>`);
+  let data;
+  try { data = await getItem(c.item); } catch { if (seq === renderSeq) shell(`<div class="gnote">시세를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>`); return; }
+  if (seq !== renderSeq) return;
+  const rows = data.rows.filter((r) => r.avg && parseFloat(r.unit) > 0);
+  if (!rows.length) return shell(`<div class="gnote">최근 ${esc(c.item)} 거래가 없어요.</div>`);
+  const r = rows.find((x) => (x.variety || "") === c.variety && x.unit === c.unit) || rows.find((x) => (x.variety || "") === c.variety) || rows[0];
+  if (!ship && c.unit !== r.unit) { setCalc({ variety: r.variety || "", unit: r.unit }); c = getCalc(); }
+  const pkey = favKey({ item: c.item, variety: r.variety, unit: r.unit });
+  const comma = (v) => v ? v.toLocaleString("ko-KR") : "";
+  const byKg = r.unit === "1kg", kg = parseFloat(r.unit), label = (x) => `${hasVariety(x, c.item) ? `${x.variety} ` : ""}${x.unit}${x.unit === "1kg" ? "씩" : " 상자"}`;
+  const head = ship && `<b>${esc(shortName(ship.item, ship.variety))} ${esc(ship.unit)}</b><small>${dayText(ship.date)}, ${esc(ship.place)}</small>
+      <small>${esc([ship.origin, ship.no && `출하번호 ${ship.no}`].filter(Boolean).join(", "))}</small>${lotLines(ship.lots, byKg ? "kg" : "상자")}
+      <button type="button" class="more-btn smore" id="cManual">직접 넣기로 바꾸기</button>`;
+  shell(head || `<label for="cKind">종류와 무게</label>
+      <select id="cKind">${rows.map((x, i) => `<option value="${i}" ${x === r ? "selected" : ""}>${esc(label(x))}</option>`).join("")}</select>
+      <label for="cN">${byKg ? "몇 kg 보내세요?" : `${esc(r.unit)} 상자, 몇 상자 보내세요?`}</label>
+      <div class="cnum"><button type="button" data-cstep="-1" aria-label="하나 빼기">-</button><input id="cN" inputmode="numeric" autocomplete="off" maxlength="5" value="${c.n || ""}"><button type="button" data-cstep="1" aria-label="하나 더하기">+</button></div>
+      <div class="csum" id="cSum"></div>
+      <label for="cPrice" style="margin-top:18px">${byKg ? "1kg에" : "한 상자에"} 얼마예요?</label>
+      <div class="cprice"><input id="cPrice" inputmode="numeric" autocomplete="off" maxlength="11" value="${comma(c.prices[pkey])}"><span>원</span></div>
+      <div class="cfill" style="margin-bottom:0">${[["전국", r.avg], ...r.locals.filter((x) => x.loc?.avg).map((x) => [x.name, x.loc.avg])].map(([n, v]) => `<button type="button" data-cfill="${round100(v)}">${esc(n)} 시세 <b>${won(round100(v))}</b></button>`).join("")}</div>`,
+    `<div class="kbox cres" id="cTop" aria-live="polite"></div>
+    <div class="kbox" id="cSave" hidden><label for="cDay">판 날짜</label><input class="sday" id="cDay" type="date" value="${ship ? ship.date : todayIso()}">
+      <button type="button" class="sbtn" id="cLog">판매 일지에 적기</button><button type="button" class="more-btn smore" data-go="#/log">판매 일지 보기</button></div>
+    <details class="kbox cfee" id="cFeeBox" ${c.fold ? "" : "open"}><summary><span><b>빼는 돈</b><small id="cOut"></small></span><i></i></summary>
+      <div class="cf"><label for="cBox">상자값<small id="cBoxSum"></small></label><input id="cBox" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="0" value="${comma(byKg ? c.boxSum : c.box)}"><span>원</span></div>
+      <div class="cf"><label for="cCost">운임<small>모두 합쳐서</small></label><input id="cCost" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="0" value="${comma(c.cost)}"><span>원</span></div>
+      <div class="cf"><label for="cFee">시장 수수료<small id="cFeeSum"></small></label><input id="cFee" inputmode="decimal" autocomplete="off" maxlength="4" value="${c.fee}"><span>%</span></div>
+      <div class="gnote">숫자를 누르면 고칠 수 있어요. 수수료는 시장마다 달라서 정산서를 보고 넣으면 더 잘 맞아요.</div></details>
+    <div class="about">${dayText(data.date)} 시세는 평균값이에요. 등급과 크기, 그날 경매에 따라 실제로 받는 돈은 달라요.</div>`);
+  const draw = () => {
+    const c = cur();
+    if (!ship) $("cSum").textContent = byKg ? "" : `모두 ${(+(kg * c.n).toFixed(1)).toLocaleString("ko-KR")}kg`;
+    $("cBoxSum").textContent = byKg ? "모두 합쳐서" : c.box && c.n ? `${nText(c.n)}상자에 ${won(boxCost(c))}원` : "한 상자에";
+    const price = c.prices[pkey] || 0, gross = price * c.n, net = calcNet(price, c);
+    $("cFeeSum").textContent = gross && c.fee ? `${won(gross * c.fee / 100)}원` : "";
+    $("cTop").innerHTML = !c.n ? `<div class="plabel">${byKg ? "무게를" : "상자 수를"} 넣어 주세요</div>`
+      : !price ? `<div class="plabel">${byKg ? "1kg" : "한 상자"} 가격을 넣으면 받을 돈이 나와요</div>`
+      : `<div class="plabel">받을 돈</div><div class="price ${Math.abs(net) >= 1e8 ? "long" : ""}">${won(net)}<small>원</small></div><div class="gnote">판 금액 ${won(gross)}원에서 ${won(Math.round(gross) - Math.round(net))}원을 뺐어요${net < 0 ? ". 빼는 돈이 더 많아요" : ""}</div>`;
+    $("cOut").textContent = gross ? `모두 ${won(Math.round(gross) - Math.round(net))}원` : "수수료, 상자값, 운임";
+    $("cSave").hidden = !(c.n && price);
+    const written = ship && getSales().some((x) => x.key === ship.key);  // 같은 출하를 두 번 적지 않게
+    $("cLog").disabled = written; $("cLog").textContent = written ? "판매 일지에 적어 둔 출하예요" : "판매 일지에 적기";
+  };
+  $("cFee").addEventListener("input", (e) => { setCalc({ fee: calcNum(e.target.value, 50) }); draw(); });
+  const guideSave = () => { if (!$("cSave").hidden && !coachSeen("ship")) coach("save", 700); };
+  $("cFeeBox").addEventListener("toggle", (e) => setCalc({ fold: !e.target.open }));  // 접어 두면 다음에도 접힌 채로
+  $("cDay").addEventListener("input", draw);
+  $("cLog").addEventListener("click", () => {
+    const c = cur(), date = $("cDay").value || todayIso();
+    const ok = saveSales([...getSales(), { id: Date.now(), date, item: c.item, variety: r.variety || "", unit: r.unit, n: c.n, price: c.prices[pkey], fee: c.fee, box: c.box, boxSum: c.boxSum, cost: c.cost,
+      ...(ship ? { lots: ship.lots, place: ship.place, no: ship.no, key: ship.key } : {}) }]);
+    $("cLog").disabled = ok;  // 같은 것을 두 번 적지 않게. 숫자나 날짜를 바꾸면 다시 적을 수 있다
+    $("cLog").textContent = ok ? `${+date.slice(5, 7)}월 ${+date.slice(8)}일에 적었어요` : "적지 못했어요. 다시 눌러 주세요";
+  });
+  const bindWon = (id, key) => {
+    $(id).addEventListener("input", (e) => { setCalc({ [key]: Math.floor(calcNum(e.target.value, 99999999)) }); draw(); });
+    $(id).addEventListener("change", (e) => { e.target.value = comma(getCalc()[key]); });  // 다 적으면 1,500처럼 쉼표를 넣는다
+  };
+  bindWon("cBox", byKg ? "boxSum" : "box");
+  bindWon("cCost", "cost");
+  if (ship) $("cManual").addEventListener("click", () => {
+    setCalc({ item: ship.item, variety: ship.variety || "", unit: ship.unit, n: Math.max(1, Math.round(cur().n)) });
+    go("#/calc");
+  });
+  else {
+    const setN = (n) => { setCalc({ n }); draw(); };
+    $("cN").addEventListener("input", (e) => setN(Math.floor(calcNum(e.target.value, 99999))));
+    const setPrice = (v) => { setCalc({ prices: { ...getCalc().prices, [pkey]: v } }); draw(); };
+    $("cPrice").addEventListener("input", (e) => setPrice(Math.floor(calcNum(e.target.value, 99999999))));
+    $("cPrice").addEventListener("change", (e) => { e.target.value = comma(getCalc().prices[pkey]); guideSave(); });
+    $("cPrice").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });  // 자판의 완료를 누르면 자판을 내린다
+    $("view").querySelector(".cfill").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cfill]");
+      if (b) { $("cPrice").value = comma(+b.dataset.cfill); setPrice(+b.dataset.cfill); guideSave(); }
+    });
+    $("cKind").addEventListener("change", (e) => { const x = rows[e.target.value]; setCalc({ variety: x.variety || "", unit: x.unit }); renderSeq++; viewCalc(); });
+    $("view").querySelector(".cnum").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cstep]");
+      if (!b) return;
+      const n = Math.min(99999, Math.max(1, getCalc().n + +b.dataset.cstep));
+      $("cN").value = n; setN(n);
+    });
+  }
+  draw();
+  coach(!ship ? "calc" : coachSeen("calc") ? "save" : "ship", 700);
+}
+// 품목 고르기: 즐겨찾기 단추나 검색 결과
+document.addEventListener("click", (e) => {
+  const mine = e.target.closest("[data-ship]");
+  if (mine && viewing) {
+    const [date, place, origin, no, time, lots] = JSON.parse(mine.dataset.ship);
+    shipPick = { ...viewing, date, place, origin, no, lots, key: [date, place, origin, no, time, viewing.item, viewing.variety, viewing.unit].join("|") };
+    go("#/calc?ship=1");
+  }
+  const chip = e.target.closest("[data-citem]"), pick = e.target.closest("[data-cpick]");
+  if (chip) {
+    const f = getFavs().find((x) => x.item === chip.dataset.citem);
+    if (chip.dataset.citem !== getCalc().item) setCalc({ item: chip.dataset.citem, variety: f?.variety || "", unit: f?.unit || "" });
+    renderSeq++; viewCalc();
+  }
+  if (pick) { const [item, variety] = JSON.parse(pick.dataset.cpick); setCalc({ item, variety, unit: "" }); location.replace("#/calc"); }
+});
+
+/* ---------------- 판매 일지 ---------------- */
+// 계산한 판매를 날짜별로 적어 두고 달·해마다 더한다. 이 휴대폰 안(sales)에만 저장하고 어디로도 보내지 않는다.
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayIso = () => isoDay(new Date());
+const getSales = () => { const v = store.get("sales", []); return Array.isArray(v) ? v : []; };
+function saveSales(list) {
+  store.set("sales", list);
+  navigator.storage?.persist?.().catch(() => {});  // 휴대폰 공간이 모자랄 때 저절로 지워지지 않게 부탁한다
+  return JSON.stringify(getSales()) === JSON.stringify(list);
+}
+const saleGross = (x) => x.price * x.n;
+const saleNet = (x) => Math.round(calcNet(x.price, x));
+function viewLog(ym = todayIso().slice(0, 7), openId = null) {
+  $("title").textContent = "판매 일지";
+  const sales = getSales().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const [y, m] = ym.split("-"), sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+  const inYear = sales.filter((x) => x.date.startsWith(y)), inMonth = inYear.filter((x) => x.date.startsWith(ym));
+  const step = (d) => isoDay(new Date(+y, +m - 1 + d, 1)).slice(0, 7);
+  const big = (l) => { const v = sum(l, saleNet); return `<div class="price ${Math.abs(v) >= 1e8 ? "long" : ""}">${won(v)}<small>원</small></div>`; };
+  const note = (l) => l.length ? `<div class="gnote">${l.length}번 팔았어요. 판 금액 ${won(sum(l, saleGross))}원에서 ${won(Math.round(sum(l, saleGross)) - sum(l, saleNet))}원을 뺐어요</div>` : `<div class="gnote">적은 것이 없어요</div>`;
+  const months = [...new Set(inYear.map((x) => x.date.slice(0, 7)))];
+  const byKg = (x) => x.unit === "1kg", comma = (v) => v ? v.toLocaleString("ko-KR") : "";
+  const field = (x, key, label, unit, v, mode = "numeric") => `<div class="cf"><label for="s${key}${x.id}">${label}</label><input id="s${key}${x.id}" data-sf="${key}" inputmode="${mode}" autocomplete="off" maxlength="11" value="${v}"><span>${unit}</span></div>`;
+  const sale = (x) => `<details class="sale" data-sale="${x.id}" ${x.id === openId ? "open" : ""}><summary>
+      <span><b>${esc(shortName(x.item, x.variety))}</b><small>${dayText(x.date)}</small><small>${byKg(x) ? `${nText(x.n)}kg` : `${esc(x.unit)} ${nText(x.n)}상자`}, ${x.lots?.length > 1 ? `낙찰 ${x.lots.length}건` : `${byKg(x) ? "1kg" : "한 상자"} ${won(x.price)}원`}</small>${x.place ? `<small>${esc(x.place)}</small>` : ""}</span>
+      <span class="sr"><b>${won(saleNet(x))}원</b><small>고치기</small></span></summary>
+      <div class="sedit"><label for="sdate${x.id}">판 날짜</label><input class="sday" id="sdate${x.id}" data-sf="date" type="date" value="${x.date}">
+        ${x.lots ? lotLines(x.lots, byKg(x) ? "kg" : "상자") : `${field(x, "n", byKg(x) ? "무게" : "상자 수", byKg(x) ? "kg" : "개", comma(x.n))}
+        ${field(x, "price", byKg(x) ? "1kg 가격" : "한 상자 가격", "원", comma(x.price))}`}
+        ${field(x, byKg(x) ? "boxSum" : "box", `상자값<small>${byKg(x) ? "모두 합쳐서" : "한 상자에"}</small>`, "원", comma(byKg(x) ? x.boxSum : x.box))}
+        ${field(x, "cost", "운임<small>모두 합쳐서</small>", "원", comma(x.cost))}
+        ${field(x, "fee", "시장 수수료", "%", x.fee, "decimal")}
+        <div class="sacts"><button type="button" data-sdel>지우기</button><button type="button" class="save" data-ssave>저장</button></div></div></details>`;
+  $("view").innerHTML = `<div class="calc"><div class="kbox cres">
+      <div class="snav"><button type="button" data-sym="${step(-1)}" aria-label="지난달">‹</button><b>${y}년 ${+m}월</b><button type="button" data-sym="${step(1)}" aria-label="다음 달">›</button></div>
+      <div class="plabel">${ym === todayIso().slice(0, 7) ? "이번 달" : `${+m}월`}에 받은 돈</div>${big(inMonth)}${note(inMonth)}</div>
+    <div class="kbox cres"><div class="plabel">${y}년 한 해 동안 받은 돈</div>${big(inYear)}${note(inYear)}
+      ${months.map((k) => { const l = inYear.filter((x) => x.date.startsWith(k)); return `<button type="button" class="smonth" data-sym="${k}" ${k === ym ? `aria-current="true"` : ""}><span>${+k.slice(5)}월<small>${l.length}번</small></span><b>${won(sum(l, saleNet))}원</b></button>`; }).join("")}</div>
+    ${inMonth.length ? `<div class="kbox"><h3 style="margin:0 0 4px">${+m}월에 판 것</h3>${inMonth.map(sale).join("")}</div>` : ""}
+    <button type="button" class="more-btn smore" data-go="#/calc">판매 새로 적기</button>
+    <div class="about">받은 돈은 판 금액에서 수수료, 상자값, 운임을 뺀 금액이에요. 농약이나 비료값은 들어 있지 않아요.<br>적은 내용은 이 휴대폰에만 저장돼요. 앱을 지우거나 휴대폰을 바꾸면 함께 없어져요.</div></div>`;
+  $("view").querySelector(".calc").addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-sym]");
+    if (nav) { viewLog(nav.dataset.sym); if (nav.classList.contains("smonth")) window.scrollTo(0, 0); return; }
+    const box = e.target.closest("[data-sale]"), id = +box?.dataset.sale;
+    const del = e.target.closest("[data-sdel]");
+    if (del) {
+      if (!del.classList.contains("sure")) { del.classList.add("sure"); del.textContent = "정말 지우기"; return; }
+      saveSales(getSales().filter((x) => x.id !== id)); viewLog(ym); return;
+    }
+    if (e.target.closest("[data-ssave]")) {
+      const v = (k) => box.querySelector(`[data-sf="${k}"]`)?.value, next = {};
+      const old = getSales().find((x) => x.id === id);  // 공판장 낙찰 내역에서 넘어온 것은 상자 수와 가격을 그대로 둔다
+      const n = old.lots ? old.n : Math.floor(calcNum(v("n"), 99999)), price = old.lots ? old.price : Math.floor(calcNum(v("price"), 99999999));
+      const bad = !n ? "n" : !price ? "price" : !v("date") ? "date" : "";
+      if (bad) { box.querySelector(`[data-sf="${bad}"]`).focus(); return; }  // 비워 두면 저장하지 않고 그 칸으로 보낸다
+      Object.assign(next, { date: v("date"), n, price, fee: calcNum(v("fee"), 50), cost: Math.floor(calcNum(v("cost"), 99999999)) });
+      ["box", "boxSum"].forEach((k) => { if (v(k) != null) next[k] = Math.floor(calcNum(v(k), 99999999)); });
+      saveSales(getSales().map((x) => x.id === id ? { ...x, ...next } : x));
+      viewLog(next.date.slice(0, 7));
+    }
+  });
+}
+
 /* ---------------- 검색 ---------------- */
 const SEARCH_MAX = 60;
-function viewSearch() {
-  $("title").textContent = "시세 검색";
+function viewSearch(forCalc) {
+  $("title").textContent = forCalc ? "품목 고르기" : "시세 검색";
   $("view").innerHTML = `
     <div class="searchbox"><input id="q" type="search" placeholder="품목 이름 (예: 사과)" autocomplete="off" aria-label="품목 이름"></div>
     <div id="results"><div class="empty">찾으실 품목 이름을<br>적어 주세요</div></div>`;
@@ -1556,7 +1861,7 @@ function viewSearch() {
     hits.forEach((n) => groups.set(n.item, [...(groups.get(n.item) || []), n]));
     const sorted = [...groups.values()].sort((a, b) => rank(a[0]) - rank(b[0])).flat(), shown = sorted.slice(0, SEARCH_MAX);
     $("results").innerHTML = shown.length ? shown.map((n) => `
-      <button class="rowbtn" data-go="${esc(itemHash(n.item, n.variety))}"><span>${esc(n.item)}${n.variety && n.variety !== n.item ? `<span class="sub">${esc(n.variety)}</span>` : ""}</span><b>›</b></button>`).join("") + (sorted.length > shown.length ? `<div class="gnote">${sorted.length - shown.length}개가 더 있어요. 종류까지 적으면 바로 찾아요. (예: 사과 미얀마)</div>` : "")
+      <button class="rowbtn" ${forCalc ? `data-cpick="${esc(JSON.stringify([n.item, n.variety || ""]))}"` : `data-go="${esc(itemHash(n.item, n.variety))}"`}><span>${esc(n.item)}${n.variety && n.variety !== n.item ? `<span class="sub">${esc(n.variety)}</span>` : ""}</span><b>›</b></button>`).join("") + (sorted.length > shown.length ? `<div class="gnote">${sorted.length - shown.length}개가 더 있어요. 종류까지 적으면 바로 찾아요. (예: 사과 미얀마)</div>` : "")
       : `<div class="empty">“${esc(input.value)}”(은)는 찾지 못했어요</div>`;
   });
   setTimeout(() => input.focus(), 80);
@@ -1583,6 +1888,7 @@ document.addEventListener("click", (e) => {
   if (head) {
     const corp = head.parentElement;
     corp.setAttribute("aria-expanded", corp.getAttribute("aria-expanded") === "true" ? "false" : "true");
+    if (corp.getAttribute("aria-expanded") === "true") coach("lots", 600);
   }
   // 아래에 붙어 있는 [접기]: 접은 뒤 보던 카드가 화면 위쪽에 오게 맞춘다 (엉뚱한 곳으로 튀지 않게)
   const close = e.target.closest(".cclose");
