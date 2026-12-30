@@ -14,7 +14,7 @@
   :root {
     color-scheme: light dark;
     /* 위쪽은 진한 초록(--head → --head2), 아래는 옅은 바탕(--bg) 위에 흰 칸(--card). --soft: 흰 칸 안의 단추 */
-    --head: #0a6c42; --head2: #075638; --veil: rgba(226,243,233,.7); --veil-ink: #064a2f;
+    --head: #0a6c42; --head2: #075638; --veil: rgba(226,243,233,.7); --veil-ink: #064a2f; --mark: #d9480f; --cloud: rgba(232,245,238,.9);
     --bg: #ecf2ee; --card: #ffffff; --soft: #eff4f1; --ink: #17191c; --ink2: #525a56; --line: #e4eae6; --edge: transparent;
     /* 강조색은 초록 하나: --brand는 큰 단추, --green은 글자·선 */
     --brand: #0a6c42; --on-brand: #ffffff; --green: #0a6c42; --green-soft: #e3f2e9;
@@ -30,7 +30,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --head: #0d4a30; --head2: #0a3725; --veil: rgba(18,40,30,.72); --veil-ink: #d9f5e6;
+      --head: #0d4a30; --head2: #0a3725; --veil: rgba(18,40,30,.72); --veil-ink: #d9f5e6; --mark: #ff922b; --cloud: rgba(16,33,25,.9);
       --bg: #101513; --card: #1b2320; --soft: #27312d; --ink: #f0f3f1; --ink2: #aeb8b2; --line: #2d3733; --edge: transparent;
       --brand: #17804c; --on-brand: #ffffff; --green: #56cc92; --green-soft: #17322a;
       --up: #ff8a80; --up-bg: #3a1a18; --down: #8ab4ff; --down-bg: #15243d; --flat-bg: #27312d;
@@ -356,7 +356,7 @@
   .regbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 3rem; padding: 4px 16px; border: 2px solid var(--local-dark);
     border-radius: 999px; background: var(--card); color: var(--local-dark); font-weight: 800; font-size: 1.1rem; }
   .regbtn small { font-weight: 600; color: var(--ink2); }
-  #view > .more-btn { background: var(--card); }
+  #view > .more-btn, .gopen { background: var(--card); }
   .reggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .reggrid .rowbtn { justify-content: center; margin: 0; font-weight: 800; font-size: 1.3rem; }
   .reggrid .rowbtn.on { border-color: var(--green); background: var(--green-soft); color: var(--green); }
@@ -420,6 +420,16 @@
   .ptabs::-webkit-scrollbar { display: none; }
   .ptabs button { flex: 1 0 auto; min-width: 48px; min-height: max(3.4rem, 48px); padding: 4px 8px; border: 0; border-radius: var(--rc); background: transparent; color: var(--ink2); font: inherit; font-size: max(1.15rem, var(--min)); font-weight: 700; white-space: nowrap; }
   .ptabs [aria-current] { background: var(--brand); color: var(--on-brand); font-weight: 800; }
+  /* 처음 한 번: 실제 화면의 단추에 동그라미를 치고 화살표로 알려 준다 */
+  .coach { position: fixed; inset: 0; z-index: 45; overflow: hidden; }
+  .coach svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .coach .ink { fill: none; stroke: var(--mark); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+  .cbox { position: absolute; left: 16px; right: 16px; max-width: 398px; margin: 0 auto; width: fit-content; text-align: center; color: var(--veil-ink); word-break: keep-all; background: var(--cloud); box-shadow: 0 0 18px 14px var(--cloud); border-radius: var(--r); }
+  .cbox b { display: block; font-size: min(2.6rem, 10vw); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+  .cbox p { margin: 4px 0 14px; font-size: min(1.5rem, 6vw); font-weight: 700; line-height: 1.35; }
+  .cbox button { min-width: 9rem; min-height: max(3.4rem, 48px); padding: 0 28px; border: 0; border-radius: var(--rc); background: var(--brand); color: var(--on-brand); font: inherit; font-size: 1.3rem; font-weight: 800; }
+  @media (prefers-reduced-motion: no-preference) { .coach .ink { animation: ink .55s ease-out both; } .coach .ink.a2 { animation-delay: .5s; animation-duration: .35s; } .coach .ink.a3 { animation-delay: .8s; animation-duration: .2s; } }
+  @keyframes ink { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dashoffset: 0; } }
   /* 가격을 읽고 난 6초 뒤에 2초쯤 보였다가 사라지는 안내 (그 전에 넘기면 나오지 않는다) */
   .phint { position: absolute; z-index: 2; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; background: var(--veil); color: var(--veil-ink); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: hint 2.3s ease-out 6s both; }
   .phint span { font-size: min(2.7rem, 10.4vw); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; white-space: nowrap; }
@@ -811,7 +821,9 @@ async function viewHome() {
   const cards = favs.length ? await favCards(favs, true) + `<div style="margin-top:12px">${moodCard()}</div>`
     : `${moodCard()}<div class="popnote">아래 <b>시세 검색</b>으로 품목을 찾아 <b>☆ 즐겨찾기</b>를 누르면<br>여기에 내 품목 시세가 모여요.</div>`;
   if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
-  $("view").querySelector(".home-favs").innerHTML = cards + aboutHtml();
+  $("view").querySelector(".home-favs").innerHTML = `${cards}<button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
+  $("coachAgain").addEventListener("click", () => { store.set("coach", {}); window.scrollTo(0, 0); coach("home", 200); });
+  coach("home", 900);
 }
 
 /* ---------------- 농사 소식 (news.py가 고른 농식품부 보도자료 제목) ---------------- */
@@ -916,6 +928,75 @@ function staleNotice() {
 const aboutHtml = () => `<div class="about">자료: 한국농수산식품유통공사(aT) 전국 공영도매시장 경매 정보 (공공데이터포털)<br>
   이 앱은 해당 기관과 관계없는 개인이 만든 앱이며, 실제 거래 가격과 차이가 있을 수 있어요.<br>
   ${STATIC_DATA ? `<a href="privacy.html">개인정보처리방침</a>` : ""}</div>`;
+
+/* ---------------- 처음 한 번: "여기를 누르세요" 동그라미 ---------------- */
+const COACH = {
+  home: [
+    { at: "#sizeBtn", big: "글씨가 작으면 누르세요", small: "누를 때마다 커져요" },
+    { at: '.home-bar [data-go="#/search"]', big: "여기서 품목을 찾으세요", small: "풋고추, 딸기처럼 쓰면 돼요" },
+  ],
+  item: [
+    { at: "#favBtn", big: () => $("favBtn").classList.contains("on") ? "즐겨찾기 됐어요" : "즐겨찾기 하세요", small: "앱을 열면 첫 화면에 바로 나와요", keep: () => $("favBtn").classList.contains("on") },
+    { at: ".ptabs button:nth-child(2)", big: "누르면 그래프가 나와요", small: "화면을 옆으로 밀어도 돼요" },
+  ],
+};
+const coachSeen = (key) => !!store.get("coach", {})[key];
+// 화면이 뜨고 wait 뒤에 시작한다. 그사이 다른 화면으로 갔거나 옆 장으로 넘겼으면 다음에 보여 준다
+function coach(key, wait) {
+  if (coachSeen(key)) return;
+  const seq = renderSeq, steps = COACH[key];
+  const begin = () => {
+    if (seq !== renderSeq || document.querySelector(".coach")) return;
+    if (!$("intro").hidden) return void setTimeout(begin, 500);
+    if (($("view").querySelector(".pager")?.scrollLeft || 0) > 5) return;
+    store.set("coach", { ...store.get("coach", {}), [key]: 1 });
+    const el = document.createElement("div");
+    el.className = "coach";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "사용법");
+    document.body.append(el);
+    let i = 0, hole = null;
+    const close = () => { el.remove(); removeEventListener("hashchange", close); removeEventListener("resize", draw); };
+    const draw = () => {
+      const st = steps[i], t = document.querySelector(st.at);
+      if (!t) return close();
+      t.closest(".page")?.scrollTo(0, t.offsetTop - t.closest(".page").clientHeight * .3);
+      const r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      hole = r;
+      el.innerHTML = `<svg aria-hidden="true"></svg><div class="cbox"><b>${typeof st.big === "function" ? st.big() : st.big}</b><p>${st.small}</p><button type="button">${i < steps.length - 1 ? "다음" : "알겠어요"}</button></div>`;
+      // 손으로 그린 듯한 동그라미: 한 바퀴 조금 더 돌며 살짝 벌어진다
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const rx = Math.min(r.width / 2 * 1.12 + 10, cx * 1.06 - 2, (W - cx) * 1.06 - 2), ry = r.height / 2 * 1.2 + 9;
+      let ring = "";
+      for (let a = -115; a <= 275; a += 6) {
+        const k = .97 + .07 * (a + 115) / 390, q = a * Math.PI / 180;
+        ring += `${ring ? "L" : "M"}${(cx + rx * k * Math.cos(q)).toFixed(1)} ${(cy + ry * k * Math.sin(q)).toFixed(1)}`;
+      }
+      const box = el.querySelector(".cbox"), h = box.offsetHeight, under = H - (cy + ry), down = under > h + 80 || under > cy - ry, dir = down ? 1 : -1;
+      const room = down ? H - (cy + ry) : cy - ry, len = Math.max(34, Math.min(96, room - h - 44));
+      const ey = cy + dir * (ry + 12), sy = ey + dir * len;
+      box.style.top = `${down ? sy + 18 : sy - h - 18}px`;
+      const sx = Math.abs(cx - W / 2) < 40 ? W / 2 + 46 : W / 2;
+      el.querySelector("svg").innerHTML = `<defs><mask id="coachHole"><rect width="100%" height="100%" fill="#fff"/><rect x="${r.left - 3}" y="${r.top - 3}" width="${r.width + 6}" height="${r.height + 6}" rx="14" fill="#000"/></mask></defs>
+        <rect width="100%" height="100%" mask="url(#coachHole)" style="fill:var(--veil)"/>
+        <path class="ink" pathLength="1" d="${ring}"/>
+        <path class="ink a2" pathLength="1" d="M${sx} ${sy}Q${cx} ${sy - dir * len * .2} ${cx} ${ey}"/>
+        <path class="ink a3" pathLength="1" d="M${cx - 13} ${ey + dir * 15}L${cx} ${ey}L${cx + 13} ${ey + dir * 15}"/>`;
+      el.querySelector("button").focus({ preventScroll: true });
+    };
+    const next = () => { if (++i < steps.length) draw(); else close(); };
+    el.addEventListener("click", (e) => {
+      const st = steps[i], inHole = hole && e.clientX > hole.left && e.clientX < hole.right && e.clientY > hole.top && e.clientY < hole.bottom;
+      // 동그라미 친 단추를 바로 누르면 그 단추가 눌린다 (이미 된 즐겨찾기는 풀리지 않게 그대로 둔다)
+      if (inHole && !st.keep?.()) { document.querySelector(st.at)?.click(); return void setTimeout(next, 350); }
+      if (inHole || e.target.closest("button")) next();
+    });
+    addEventListener("hashchange", close);
+    addEventListener("resize", draw);
+    draw();
+  };
+  setTimeout(begin, wait);
+}
 
 /* ---------------- 내 지역 고르기 ---------------- */
 // 여러 곳을 눌러 고른 뒤(다시 누르면 빠짐) '다 골랐어요'로 저장한다. 고르는 중인 목록은 regionDraft.
@@ -1373,7 +1454,10 @@ async function viewItem(name, variety, unit) {
     </section>${sheets.map((x) => `<section class="page"><h3>${x.title}</h3><div class="panel">${x.body}</div>${x.after}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint"><span>옆으로 옮겨보세요</span><i aria-hidden="true">→</i></div></div>
     <nav class="ptabs" aria-label="보고 싶은 내용">${["가격", ...sheets.map((x) => x.tab)].map((t) => `<button type="button">${t}</button>`).join("")}</nav></div>`;
   document.body.classList.add("paged");
+  // 동그라미로 알려 주는 첫 번에는 "옆으로 옮겨보세요"가 겹치지 않게 뺀다
+  if (!coachSeen("item")) { $("view").querySelector(".pager").classList.remove("peek"); $("view").querySelector(".phint").classList.add("off"); }
   startPager();
+  coach("item", 2500);
   $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date));
   $("favBtn").addEventListener("click", (e) => {
     const on = toggleFav(fav);
