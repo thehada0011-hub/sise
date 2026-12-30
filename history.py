@@ -1,9 +1,9 @@
-"""지난 2년 시세를 정산 자료에서 조금씩 받아 품목·지역별 주 평균으로 쌓는다 (앱의 2년 그래프와 '작년 이맘때' 비교용).
+"""지난 2년 시세를 정산 자료에서 조금씩 받아 품목·지역별 주 평균으로 쌓는다 (앱의 '작년·재작년 이맘때 가격'용).
 
   python3 history.py --max-requests 1400
 
 하루치를 받는 데 요청이 50번쯤 들고 하루 한도가 10,000번이라, 정기 수집(server/collect.sh)이 끝날 때마다 조금씩 받는다.
-최근 날짜부터 거꾸로 채우고, 2년치가 다 차면 새 날짜와 못 받은 날짜만 받는다.
+작년·재작년 이맘때부터 받고, 나머지는 최근 날짜부터 거꾸로 채운다. 다 차면 새 날짜와 못 받은 날짜만 받는다.
 낙찰 원본은 남기지 않는다: 주마다 거래 금액과 상자 수만 더해 두면 평균(금액 ÷ 상자 수)을 정확히 낼 수 있다.
 """
 
@@ -17,11 +17,12 @@ from datetime import date, timedelta
 import collector as c
 
 DB_PATH = c.DATA_DIR / "history.db"
-KEEP_DAYS = 735          # 2년 + 작년 같은 주 비교에 쓸 여유
+KEEP_DAYS = 745          # 2년 + 재작년 이맘때(앞뒤 11일)를 보는 여유
 SETTLE_DAYS = 5          # 정산은 며칠에 걸쳐 올라오므로 이만큼 지난 날짜부터 받는다
 PAUSE_SEC = 0.35         # 초당 요청 제한에 걸리지 않게 한 번에 하나씩, 쉬어 가며 받는다
 EMPTY_TRIES = 2          # 0건인 날은 휴장일로 보기 전에 한 번 더 물어본다
-MIN_POINTS = 8           # 거래가 이보다 적은 주밖에 없으면 그래프를 만들지 않는다
+ANCHORS = {"y1": 364, "y2": 728, "after": 336}  # 며칠 전을 볼지 (요일이 맞게 7의 배수)
+NEAR_DAYS = 8            # 그날에서 목요일까지가 이 안인 주를 이맘때로 본다
 
 
 def open_db() -> sqlite3.Connection:
@@ -42,9 +43,10 @@ def week_of(iso: str) -> str:
 
 
 def pending_dates(conn: sqlite3.Connection, today: date) -> list[str]:
-    """아직 못 받은 날짜 (최근 것부터, 경매가 없는 일요일은 뺀다)."""
+    """아직 못 받은 날짜 (작년·재작년 이맘때부터, 그다음 최근 것부터. 경매가 없는 일요일은 뺀다)."""
     done = {d for d, n, t in conn.execute("SELECT trd_date, rows, tries FROM done") if n or t >= EMPTY_TRIES}
-    days = (today - timedelta(days=i) for i in range(SETTLE_DAYS, KEEP_DAYS))
+    first = [a + i for a in ANCHORS.values() for i in sorted(range(-NEAR_DAYS - 3, NEAR_DAYS + 4), key=abs)]
+    days = (today - timedelta(days=i) for i in dict.fromkeys([*first, *range(SETTLE_DAYS, KEEP_DAYS)]))
     return [d.isoformat() for d in days if d.weekday() != 6 and d.isoformat() not in done]
 
 
@@ -110,29 +112,33 @@ def save_day(conn: sqlite3.Connection, trd_date: str, trades: list[tuple]) -> No
                         ON CONFLICT DO UPDATE SET rows = excluded.rows, tries = tries + 1""", (trd_date, len(trades)))
 
 
-def long_trends(wanted: set[tuple], region: str | None = None) -> dict[tuple, dict]:
-    """{(품목, 종류, 단위): {"w0": 첫 주 월요일, "v": [주 평균, 거래 없는 주는 0]}}. 받아 둔 자료가 없으면 빈 dict."""
+def past_prices(wanted: dict[tuple, str], region: str | None = None) -> dict[tuple, dict]:
+    """{(품목, 종류, 단위): 기준 날짜} → {(품목, 종류, 단위): {"y1": 작년 이맘때, "y2": 재작년 이맘때, "after": 작년의 한 달 뒤}}.
+
+    이맘때 = 같은 날 앞뒤로 일주일 남짓(그날과 목요일이 8일 안에 있는 주들)의 평균. 자료가 없는 해는 넣지 않는다.
+    """
     if not DB_PATH.exists():
         return {}
     where, params = ("WHERE region = ?", (region,)) if region else ("", ())
-    weeks: dict[tuple, dict] = {}
+    weeks: dict[tuple, list] = {}
     conn = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
     try:
         for item, variety, unit, week, amt, qty in conn.execute(
                 f"SELECT item, variety, unit, week, SUM(amt), SUM(qty) FROM week {where} GROUP BY 1, 2, 3, 4", params):
             k = (item, variety, unit)
             if k in wanted and qty:
-                weeks.setdefault(k, {})[week] = amt / qty
+                weeks.setdefault(k, []).append((date.fromisoformat(week) + timedelta(days=3), amt, qty))
     finally:
         conn.close()
     out = {}
-    for k, w in weeks.items():
-        if len(w) < MIN_POINTS:
-            continue
-        first, last = date.fromisoformat(min(w)), date.fromisoformat(max(w))
-        n = (last - first).days // 7 + 1
-        out[k] = {"w0": first.isoformat(),
-                  "v": [round(w.get((first + timedelta(days=7 * i)).isoformat(), 0)) for i in range(n)]}
+    for k, lst in weeks.items():
+        base, got = date.fromisoformat(wanted[k]), {}
+        for name, days in ANCHORS.items():
+            near = [(a, q) for mid, a, q in lst if abs((base - timedelta(days=days) - mid).days) <= NEAR_DAYS]
+            if near:
+                got[name] = round(sum(a for a, _ in near) / sum(q for _, q in near))
+        if got:
+            out[k] = got
     return out
 
 

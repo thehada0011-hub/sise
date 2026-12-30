@@ -53,8 +53,8 @@ MANIFEST = {
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
-    "background_color": "#eef2ef",
-    "theme_color": "#0d5c36",
+    "background_color": "#ecf2ee",
+    "theme_color": "#0a6c42",
     "icons": [
         {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
         {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
@@ -141,12 +141,14 @@ def build(out: Path) -> None:
                 owners.append(files[name])
     simple["files"] = files
 
-    # 지난 2년 주 평균 (history.py가 쌓아 둔 만큼만. 없으면 화면에서 2년 그래프가 빠진다)
+    # 작년·재작년 이맘때 가격 (history.py가 받아 둔 만큼만. 없으면 화면에서 그 칸이 빠진다)
     keys = [(k["item"], k["variety"], k["unit"]) for k, _ in wanted]
-    long_all = history.long_trends(set(keys))
+    dates = {(k["item"], k["variety"], k["unit"]): d for k, d in wanted}
+    dates_kg = {(i, v, dashboard.KG_UNIT): d for (i, v, _), d in dates.items()}
+    past_all = history.past_prices(dates)
     for name, item in pages.items():
         for r in item["rows"]:
-            r["long"] = long_all.get((name, r["variety"], r["unit"]))
+            r["past"] = past_all.get((name, r["variety"], r["unit"]))
         write_json(out / "data" / "items" / files[name], item)
 
     # 지역 상세는 사용자가 고른 지역 것만 받도록 지역·품목별 파일로 따로 낸다:
@@ -154,13 +156,13 @@ def build(out: Path) -> None:
     regions = []
     for reg in simple["regions"]:
         locals_ = dashboard.region_locals(reg["code"], wanted)
-        long_reg = history.long_trends(set(keys) | {(i, v, dashboard.KG_UNIT) for i, v, _ in keys}, reg["code"])
+        past_reg = history.past_prices({**dates_kg, **dates}, reg["code"])
         for k, loc in zip(keys, locals_):
-            if loc and loc.get("conv"):  # 1kg로 기록하는 시장: 2년 그래프도 같은 무게로 바꾼다
-                kg = long_reg.get((k[0], k[1], dashboard.KG_UNIT))
-                loc["long"] = kg and {"w0": kg["w0"], "v": [round(x * loc["conv"]) for x in kg["v"]]}
+            if loc and loc.get("conv"):  # 1kg로 기록하는 시장: 지난 가격도 같은 무게로 바꾼다
+                kg = past_reg.get((k[0], k[1], dashboard.KG_UNIT))
+                loc["past"] = kg and {k2: round(x * loc["conv"]) for k2, x in kg.items()}
             elif loc:
-                loc["long"] = long_reg.get(k)
+                loc["past"] = past_reg.get(k)
         per_file: dict[str, list] = {}
         for f, loc in zip(owners, locals_):
             per_file.setdefault(f, []).append(loc)
