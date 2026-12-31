@@ -708,7 +708,7 @@ async function toggleAlert(btn) {
       say("알림을 켜지 못했어요. 인터넷 연결을 확인해 주세요.");
       return;
     }
-    say(on ? "그날 시세가 나오면 하루 한 번 알려 드려요." : "시세 알림을 껐어요.");
+    say(on ? "경매가 있는 날 오전 9시, 오후 5시쯤 알려 드려요." : "시세 알림을 껐어요.");
   } catch { say("알림을 바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요."); }
   finally {
     btn.disabled = false;
