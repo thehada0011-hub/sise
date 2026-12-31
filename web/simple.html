@@ -518,9 +518,9 @@
   .phint.off { display: none; }
   @keyframes hint { 0% { opacity: 0; } 10%, 88% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
   @media (prefers-reduced-motion: no-preference) { .phint i { animation: nudge 1s ease-in-out 6s 2; } }
-  /* 3초마다 한 번씩 왼쪽으로 살짝 밀려 옆 장이 보였다가 돌아온다 (3초 가운데 1초만 움직인다). 손을 대거나 넘기면 멈춘다 */
+  /* 3초마다 한 번씩 왼쪽으로 살짝 밀려 옆 장이 보였다가 돌아온다 (3초 가운데 1.2초만 움직인다). 손을 대거나 넘기면 멈춘다 */
   @media (prefers-reduced-motion: no-preference) { .pager.peek .page { animation: peek 3s 1s infinite; } }
-  @keyframes peek { 0%, 67% { transform: none; animation-timing-function: ease-in-out; } 81%, 86% { transform: translateX(-44px); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+  @keyframes peek { 0%, 60% { transform: none; animation-timing-function: ease-in-out; } 77%, 85% { transform: translateX(-26%); animation-timing-function: ease-in-out; } 100% { transform: none; } }
   @keyframes nudge { 50% { transform: translateX(16px); } }
 
   .page .panel > .rowbtn { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; padding-left: 2px; padding-right: 2px; }
