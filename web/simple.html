@@ -276,8 +276,8 @@
   .corplist .corp + .corp, .morecorps .corp { border-top: 1px solid var(--line); }
   .cdetail { display: none; border-top: 1px solid var(--line); margin-top: 8px; padding: 8px 0 6px; }
   .corp[aria-expanded="true"] .cdetail { display: block; }
-  /* 긴 내역을 보는 동안 화면 아래에 계속 붙어 있는 접기 버튼 */
-  .cclose { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; display: block; width: 100%; min-height: 3.25rem; margin-top: 12px;
+  /* 긴 내역을 보는 동안 화면 아래에 계속 붙어 있는 접기 버튼. 휴대폰 아래 단추줄 높이는 .ptabs가 이미 비워 두고, .page의 아래 여백 20px도 더해지므로 -8px라야 12px 위에 붙는다 */
+  .cclose { position: sticky; bottom: -8px; z-index: 2; display: block; width: 100%; min-height: 3.25rem; margin-top: 12px;
     border: 0; border-radius: var(--rc); background: var(--local-dark); color: var(--card); font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 4px 14px var(--shadow); }
   .dline { display: flex; justify-content: space-between; gap: 8px; font-size: 1.15rem; padding: 4px 0; }
   .dline span { color: var(--ink2); }
