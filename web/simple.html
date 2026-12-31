@@ -276,7 +276,7 @@
   .corplist .corp + .corp, .morecorps .corp { border-top: 1px solid var(--line); }
   .cdetail { display: none; border-top: 1px solid var(--line); margin-top: 8px; padding: 8px 0 6px; }
   .corp[aria-expanded="true"] .cdetail { display: block; }
-  /* 긴 내역을 보는 동안 화면 아래에 계속 붙어 있는 접기 버튼. 휴대폰 아래 단추줄 높이는 .ptabs가 이미 비워 두고, .page의 아래 여백 20px도 더해지므로 -8px라야 12px 위에 붙는다 */
+  /* 긴 내역을 보는 동안 화면 아래에 계속 붙어 있는 접기 버튼. .page의 아래 여백(20px + 휴대폰 아래 단추줄)만큼 위에서 재므로 -8px라야 12px 위에 붙는다 */
   .cclose { position: sticky; bottom: -8px; z-index: 2; display: block; width: 100%; min-height: 3.25rem; margin-top: 12px;
     border: 0; border-radius: var(--rc); background: var(--local-dark); color: var(--card); font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 4px 14px var(--shadow); }
   .dline { display: flex; justify-content: space-between; gap: 8px; font-size: 1.15rem; padding: 4px 0; }
@@ -461,7 +461,7 @@
   /* 품목 화면: 휴대폰 크기 한 화면에 한 장씩, 옆으로 넘긴다. 글이 길면 그 장 안에서만 위아래로 움직인다 */
   body.paged { overflow: hidden; }
   .pagewrap { position: fixed; top: var(--tb, 65px); bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; }
-  .pagewrap::before { content: ""; position: absolute; z-index: -1; inset: -2px 0 auto; height: 15rem; border-radius: 0 0 28px 28px; background: linear-gradient(var(--head), var(--head2)); }
+  .pagewrap::before { content: ""; position: absolute; z-index: -1; inset: -2px 0 auto; height: 18rem; border-radius: 0 0 28px 28px; background: linear-gradient(var(--head), var(--head2)); }
   /* 양옆 가장자리의 흐린 띠: 그쪽에 장이 더 있다는 표시. 누르거나 미는 것은 그대로 뒤로 통한다 */
   .pstage { position: relative; flex: 1; min-height: 0; display: flex; }
   .pedge { position: absolute; z-index: 1; top: 0; bottom: 0; width: 34px; pointer-events: none; transition: opacity .25s; }
@@ -473,7 +473,7 @@
   .pager { flex: 1; min-width: 0; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; outline: 0; }
   .pager::-webkit-scrollbar { display: none; }
   .pager.drag { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-  .page { flex: 0 0 100%; box-sizing: border-box; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 0 16px 20px; scroll-snap-align: start; scroll-snap-stop: always; }
+  .page { flex: 0 0 100%; box-sizing: border-box; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); scroll-snap-align: start; scroll-snap-stop: always; }
   .page > h3 { margin: 6px 4px 14px; color: #fff; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
   .pinfo { word-break: keep-all; padding: 2px 20px 8px; font-size: 1.1rem; color: rgba(255,255,255,.9); } .pinfo b { color: #fff; }
   /* 가격 장 */
@@ -496,11 +496,11 @@
   .pacts button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 3.4rem; border: 0; border-radius: var(--rc); background: var(--card); color: var(--ink); font: inherit; font-size: 1.15rem; font-weight: 700; }
   .pacts svg { width: 1.35em; height: 1.35em; flex: none; } .pacts .star svg { color: var(--star); } .pacts .star.on { background: var(--star-bg); }
   .pnote { margin-top: 12px; padding: 16px 18px; border-radius: var(--r); background: var(--card); font-size: 1.15rem; line-height: 1.55; word-break: keep-all; } .pnote .up { color: var(--up); } .pnote .down { color: var(--down); } .pnote small { color: var(--ink2); font-size: max(0.95rem, var(--min)); }
-  /* 맨 아래 이름 단추: 누르면 그 장으로. 많으면 옆으로 밀린다 */
-  .ptabs { position: relative; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 7px 12px calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+  /* 품목 이름 아래의 이름 단추: 누르면 그 장으로. 많으면 옆으로 밀린다 */
+  .ptabs { position: relative; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 12px 12px; flex: none; }
   .ptabs::-webkit-scrollbar { display: none; }
-  .ptabs button { flex: 1 0 auto; min-width: 48px; min-height: max(3.4rem, 48px); padding: 4px 8px; border: 0; border-radius: var(--rc); background: transparent; color: var(--ink2); font: inherit; font-size: max(1.15rem, var(--min)); font-weight: 700; white-space: nowrap; }
-  .ptabs [aria-current] { background: var(--brand); color: var(--on-brand); font-weight: 800; }
+  .ptabs button { flex: 1 0 auto; min-width: 48px; min-height: 48px; padding: 4px 8px; border: 0; border-radius: var(--rc); background: transparent; color: rgba(255,255,255,.9); font: inherit; font-size: max(1.15rem, var(--min)); font-weight: 700; white-space: nowrap; }
+  .ptabs [aria-current] { background: #fff; color: #075638; font-weight: 800; }
   /* 처음 한 번: 실제 화면의 단추에 동그라미를 치고 화살표로 알려 준다 */
   .coach { position: fixed; inset: 0; z-index: 45; overflow: hidden; touch-action: none; }
   .coach svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -978,8 +978,8 @@ function viewNews() {
       + act("tel:1899-0072", "지원금 신청 문의", "1899-0072 농업e지<br>평일 9시~18시") + act("https://www.weather.go.kr/w/index.do", "우리 동네 날씨", "기상청 날씨누리")],
   ];
   $("view").innerHTML = `<div class="pagewrap"><div class="pinfo">농림축산식품부 발표에서 골랐어요</div>
-    <div class="pstage"><div class="pager" tabindex="-1">${pages.map(([, title, body]) => `<section class="page news"><h3>${title}</h3>${body}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint off"></div></div>
-    <nav class="ptabs" aria-label="소식 종류">${pages.map(([tab]) => `<button type="button">${tab}</button>`).join("")}</nav></div>`;
+    <nav class="ptabs" aria-label="소식 종류">${pages.map(([tab]) => `<button type="button">${tab}</button>`).join("")}</nav>
+    <div class="pstage"><div class="pager" tabindex="-1">${pages.map(([, title, body]) => `<section class="page news"><h3>${title}</h3>${body}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint off"></div></div></div>`;
   document.body.classList.add("paged");
   startPager();
 }
@@ -1435,7 +1435,7 @@ function priceLocals(r, nationalDate) {
 }
 
 // 품목 화면의 한 장: 옆으로 넘기면 한 장씩 나온다
-// tab: 맨 아래 단추에 적는 짧은 이름
+// tab: 위쪽 이름 단추에 적는 짧은 이름
 const sheet = (tab, title, body, after = "") => ({ tab, title, body, after });
 
 // 고른 지역마다 하나씩. 지역을 하나도 안 골랐으면 고르기 안내만.
@@ -1495,7 +1495,7 @@ function marketList(markets) {
       <div class="cdetail"></div></div>`).join("");
 }
 
-// 품목 화면은 한 화면에 한 장씩: 손가락으로 옆으로 넘기거나 아래의 이름을 누른다
+// 품목 화면은 한 화면에 한 장씩: 손가락으로 옆으로 넘기거나 위의 이름을 누른다
 function startPager() {
   const pager = $("view").querySelector(".pager"), bar = $("view").querySelector(".ptabs"), tabs = [...bar.children];
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -1611,6 +1611,7 @@ async function viewItem(name, variety, unit) {
     sheet("전국", "전국 시장", marketList(r.markets)),
   ].filter(Boolean);
   $("view").innerHTML = `<div class="pagewrap"><div class="pinfo">${hasVariety(r, name) ? `<b>${esc(r.variety)}</b> ` : ""}${esc(r.unit)} 기준 · ${dayText(data.date)} 경매</div>
+    <nav class="ptabs" aria-label="보고 싶은 내용">${["가격", ...sheets.map((x) => x.tab)].map((t) => `<button type="button">${t}</button>`).join("")}</nav>
     <div class="pstage"><div class="pager peek" tabindex="-1"><section class="page">
       ${swapped ? `<div class="notice">이번 경매에 <b>${esc(variety)}${unit ? ` ${esc(unit)}` : ""}</b> 거래가 없어서 다른 종류를 보여 드려요.</div>` : ""}
       ${priceBoard(r)}
@@ -1620,8 +1621,7 @@ async function viewItem(name, variety, unit) {
         <button class="star ${isFav(fav) ? "on" : ""}" id="favBtn">${ICON.star(isFav(fav))}<span>${isFav(fav) ? "즐겨찾기 됨" : "즐겨찾기"}</span></button>
         <button id="shareBtn">${ICON.share}공유</button>
       </div>
-    </section>${sheets.map((x) => `<section class="page"><h3>${x.title}</h3><div class="panel">${x.body}</div>${x.after}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint"><span>옆으로 옮겨보세요</span><i aria-hidden="true">→</i></div></div>
-    <nav class="ptabs" aria-label="보고 싶은 내용">${["가격", ...sheets.map((x) => x.tab)].map((t) => `<button type="button">${t}</button>`).join("")}</nav></div>`;
+    </section>${sheets.map((x) => `<section class="page"><h3>${x.title}</h3><div class="panel">${x.body}</div>${x.after}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint"><span>옆으로 옮겨보세요</span><i aria-hidden="true">→</i></div></div></div>`;
   document.body.classList.add("paged");
   // 동그라미로 알려 주는 첫 번에는 "옆으로 옮겨보세요"가 겹치지 않게 뺀다 (옆 장이 살짝 보이는 움직임은 동그라미가 끝나면 시작)
   if (!coachSeen("item")) { $("view").querySelector(".pager").classList.remove("peek"); $("view").querySelector(".phint").classList.add("off"); }
