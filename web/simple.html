@@ -1501,14 +1501,17 @@ function startPager() {
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   let now = -1;
   // 밀려 있는 중에 손을 대면 제자리로 돌아온 뒤에 멈춘다 (갑자기 튀면 누르려던 단추를 놓친다)
+  let ending = false, graphPeek = !pager.children[0].classList.contains("news");  // 그래프 장에서도 처음 한 번은 다음 장이 살짝 보이게
   const stopPeek = () => {
-    if (new DOMMatrix(getComputedStyle(pager.children[0]).transform).m41 === 0) pager.classList.remove("peek");
-    else pager.addEventListener("animationiteration", () => pager.classList.remove("peek"), { once: true });
+    ending = new DOMMatrix(getComputedStyle(pager.children[0]).transform).m41 !== 0;
+    if (!ending) pager.classList.remove("peek");
   };
+  pager.addEventListener("animationiteration", (e) => { if (ending && e.animationName === "peek") { ending = false; pager.classList.remove("peek"); } });
   const show = (i) => {
     if (i === now || !tabs[i]) return;
     now = i;
-    if (i > 0) stopPeek();
+    if (i === 1 && graphPeek) { graphPeek = ending = false; pager.classList.add("peek"); }
+    else if (i > 0) stopPeek();
     $("view").querySelector(".pedge.l").classList.toggle("off", i === 0);
     $("view").querySelector(".pedge.r").classList.toggle("off", i === tabs.length - 1);
     $("view").querySelector(".phint").classList.toggle("off", i > 0 || $("view").querySelector(".phint").classList.contains("off"));
