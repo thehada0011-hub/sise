@@ -321,6 +321,10 @@
   .alertbtn svg { width: 1.4em; height: 1.4em; flex: none; }
   .alertbtn.on { background: var(--green); color: var(--card); }
   .alertbtn:disabled { opacity: .6; }
+  .set-btn svg { display: block; width: 1.4em; height: 1.4em; margin: 0 auto; } body.sub .set-btn { display: none; }
+  .setcard { margin-top: 12px; padding: 16px 18px; border-radius: var(--r); background: var(--card); } .setcard h2 { margin: 0; font-size: 1.15rem; } .setcard p { margin: 6px 0 0; color: var(--ink2); } .setcard p.warn { color: var(--up); font-weight: 700; }
+  .swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); } .swrow:first-of-type { margin-top: 10px; } .swrow > span { min-width: 0; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; } .swrow small { color: var(--ink2); font-weight: 600; }
+  .swrow .alertbtn { flex: none; width: auto; min-width: 6.4rem; margin: 0; }
   .favwrap { margin-bottom: 18px; } .favwrap .fcard { margin-bottom: 0; } .favwrap .alertbtn { margin-top: 6px; }
   .fcard .name { font-size: 1.6rem; font-weight: 800; }
   .fcard .name span { font-size: 1.2rem; font-weight: 600; color: var(--ink2); margin-left: 6px; }
@@ -573,6 +577,7 @@ const intro = (() => {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음
   </button>
   <h1 id="title">오늘공판</h1>
+  <button class="size-btn set-btn" data-go="#/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><small>설정</small></button>
   <button class="size-btn" id="sizeBtn" aria-label="글씨 크기 바꾸기">가<small>글씨 크게</small></button>
 </div></div>
 <div class="wrap"><main id="view"><div class="loading">불러오는 중…</div></main></div>
@@ -662,6 +667,7 @@ const alertTopic = (key) => "p1." + encodeURIComponent(key).replace(/[!'()*]/g, 
 const getAlerts = () => { const v = store.get("alerts", null); return Array.isArray(v) ? v.filter((k) => typeof k === "string") : []; };
 const hasAlert = (f) => getAlerts().includes(favKey(f));
 const alertLabel = (on) => `${ICON.bell(on)}<span>${on ? "시세 알림 켜짐" : "시세 알림 받기"}</span>`;
+const swLabel = (on) => `${ICON.bell(on)}<span>${on ? "켜짐" : "꺼짐"}</span>`;
 const alertBtn = (f) => push() ? `<button class="alertbtn ${hasAlert(f) ? "on" : ""}" aria-pressed="${hasAlert(f)}" data-alert="${esc(JSON.stringify([f.item, f.variety || "", f.unit || ""]))}">${alertLabel(hasAlert(f))}</button>` : "";
 // 고른 알림과 휴대폰이 실제로 구독한 주제를 맞춘다. 인터넷이 끊겨 못 맞춘 것은 다음에 앱을 켤 때 다시 한다.
 let alertSync = Promise.resolve(true);
@@ -715,7 +721,7 @@ async function toggleAlert(btn) {
 function paintAlerts() {
   document.querySelectorAll("[data-alert]").forEach((b) => {
     const [item, variety, unit] = JSON.parse(b.dataset.alert), on = hasAlert({ item, variety, unit });
-    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = alertLabel(on);
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = b.closest(".swrow") ? swLabel(on) : alertLabel(on);
   });
 }
 const paintFavBtn = (on) => { const b = $("favBtn"); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ICON.star(on)}<span>${on ? "즐겨찾기 됨" : "즐겨찾기"}</span>`; } };
@@ -885,6 +891,7 @@ function route() {
   if (path === "/log") return viewLog();
   if (path === "/region") return viewRegion();
   if (path === "/news") return viewNews();
+  if (path === "/settings") return viewSettings();
   viewHome();
 }
 window.addEventListener("hashchange", route);
@@ -916,6 +923,20 @@ async function viewHome() {
   $("view").querySelector(".home-favs").innerHTML = `${cards}<button class="more-btn gopen" data-go="#/log">판매 일지</button><button class="more-btn gopen" data-go="#/news">농사 소식과 지원금 찾기</button><button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
   $("coachAgain").addEventListener("click", () => { store.set("coach", {}); window.scrollTo(0, 0); coach("home", 200); });
   coach("home", 900);
+}
+
+/* ---------------- 설정: 품목마다 시세 알림 켜고 끄기 ---------------- */
+async function viewSettings() {
+  $("title").textContent = "설정";
+  // 즐겨찾기한 품목 + 즐겨찾기에서는 뺐지만 알림이 켜져 있는 품목
+  const favs = getFavs(), keys = favs.map(favKey);
+  const list = [...favs, ...getAlerts().filter((k) => !keys.includes(k)).map((k) => { const [item, variety, unit] = k.split("|"); return { item, variety, unit }; })];
+  const row = (f) => { const on = hasAlert(f), name = shortName(f.item, f.variety); return `<div class="swrow"><span>${esc(name)} <small>${esc(f.unit || "")}</small></span><button class="alertbtn ${on ? "on" : ""}" aria-label="${esc(name)} 시세 알림" aria-pressed="${on}" data-alert="${esc(JSON.stringify([f.item, f.variety || "", f.unit || ""]))}">${swLabel(on)}</button></div>`; };
+  $("view").innerHTML = `<div class="setcard"><h2>시세 알림</h2>${!push() ? `<p>시세 알림은 휴대폰 앱에서 받을 수 있어요. 앱이라면 플레이스토어에서 업데이트해 주세요.</p>`
+    : `<p>경매가 있는 날 오전 9시, 오후 5시쯤 알려 드려요.</p><p class="warn" id="permOff" hidden>휴대폰에서 알림이 막혀 있어요. 휴대폰 설정, 애플리케이션, 오늘공판에서 알림을 켜 주세요.</p>${
+      list.length ? list.map(row).join("") : `<p>품목을 즐겨찾기하면 여기서 알림을 켤 수 있어요.</p><button class="more-btn" data-go="#/search">시세 검색</button>`}`}</div>`;
+  const el = $("permOff");
+  try { if (el && (await push().checkPermissions()).receive === "denied") el.hidden = false; } catch { /* 확인이 안 되면 안내를 안 보일 뿐이다 */ }
 }
 
 /* ---------------- 농사 소식 (news.py가 고른 농식품부 보도자료 제목) ---------------- */
