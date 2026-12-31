@@ -19,6 +19,7 @@ SENT = BASE / "data" / "push_sent.json"
 KST = timezone(timedelta(hours=9))
 FROM_HOUR = 13          # 오전에는 아직 경매가 덜 끝나 값이 많이 바뀐다
 WORKERS = 8
+UP, DOWN, SAME = "#d92d2a", "#1c62d1", "#0a6c42"   # 알림 동그라미 색: 오르면 빨강, 내리면 파랑 (앱과 같은 뜻)
 MAX_FAILS = 20          # 이만큼 실패하면 멈춘다 (키 오류·한도 초과)
 
 
@@ -31,17 +32,30 @@ def message(date, item, r):
     variety = r["variety"] or ""
     # 앱과 같은 이름: 품종이 품목과 같거나 비었으면 품목만
     name = item if not variety or variety == item else f"{item} {variety}"
-    now = round(r["avg"] / 100) * 100
-    body = f"전국 평균 {now:,}원"
-    if r.get("prev_avg"):
-        diff = round((r["avg"] - r["prev_avg"]) / 100) * 100
-        body += f", 지난 경매보다 {abs(diff):,}원 {'올랐어요' if diff > 0 else '내렸어요'}" if diff else ", 지난 경매와 비슷해요"
+    won = lambda v: f"{round(v / 100) * 100:,}원"
+    diff = round((r["avg"] - r["prev_avg"]) / 100) * 100 if r.get("prev_avg") else None
+    if diff is None:
+        lines = []
+    elif diff:
+        lines = [f"{'▲' if diff > 0 else '▼'} 지난 경매보다 {abs(diff):,}원 {'올랐어요' if diff > 0 else '내렸어요'}"]
+    else:
+        lines = ["지난 경매와 비슷해요"]
+    y1 = (r.get("past") or {}).get("y1")
+    lines.append("전국 평균" + (f" (작년 이맘때 {won(y1)})" if y1 else ""))
+    # 이름이 길면 제목 끝이 잘려 가격이 안 보일 수 있다: 가격을 아래 줄 맨 앞에 쓴다
+    title, price = f"{name} {r['unit'] or ''}".strip(), won(r["avg"])
+    if len(title) <= 13:
+        title += f"  {price}"
+    else:
+        lines[0] = f"{price}  {lines[0].replace('지난 경매보다 ', '')}"   # 한 줄에 들어가게
+        if diff:
+            lines[1] += ", 지난 경매와 비교"
     t = topic(item, variety, r["unit"])
     return {"topic": t,
-            "notification": {"title": f"{name} {r['unit']}", "body": body},
+            "notification": {"title": title, "body": "\n".join(lines)},
             "data": {"item": item, "variety": variety, "unit": r["unit"] or "", "date": date},
             "android": {"ttl": "43200s",  # 반나절 지나면 버린다 (꺼져 있던 휴대폰에 묵은 시세가 가지 않게)
-                        "notification": {"channel_id": "price", "tag": t}}}
+                        "notification": {"channel_id": "oneulgongpan", "tag": t, "color": UP if diff and diff > 0 else DOWN if diff else SAME}}}
 
 
 def messages(site=SITE):

@@ -197,6 +197,7 @@ def build(out: Path) -> None:
     (out / "sw.js").write_text(SERVICE_WORKER.replace("__BUILD__", build_id), encoding="utf-8")
     for size in (192, 512):
         shutil.copyfile(BASE_ICONS / f"icon-{size}.png", out / "icons" / f"icon-{size}.png")
+    shutil.copytree(BASE_ICONS.parent / "sounds", out / "sounds")  # 알림 소리 미리 듣기
     (out / "privacy.html").write_text(PRIVACY_HTML, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages가 파일을 그대로 올리게 한다
 

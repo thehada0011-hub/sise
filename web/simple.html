@@ -321,6 +321,10 @@
   .alertbtn svg { width: 1.4em; height: 1.4em; flex: none; }
   .alertbtn.on { background: var(--green); color: var(--card); }
   .alertbtn:disabled { opacity: .6; }
+  .sndcard { margin-top: 12px; padding: 16px 18px; border-radius: var(--r); background: var(--card); } .sndcard > b { display: block; } .sndcard small { display: block; margin-top: 8px; color: var(--ink2); }
+  .snds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .snds button { min-height: max(3.2rem, 48px); padding: 6px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-weight: 800; }
+  .snds button[aria-pressed="true"] { background: var(--green); color: var(--card); }
   .favwrap { margin-bottom: 18px; } .favwrap .fcard { margin-bottom: 0; } .favwrap .alertbtn { margin-top: 6px; }
   .fcard .name { font-size: 1.6rem; font-weight: 800; }
   .fcard .name span { font-size: 1.2rem; font-weight: 600; color: var(--ink2); margin-left: 6px; }
@@ -514,9 +518,9 @@
   .phint.off { display: none; }
   @keyframes hint { 0% { opacity: 0; } 10%, 88% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
   @media (prefers-reduced-motion: no-preference) { .phint i { animation: nudge 1s ease-in-out 6s 2; } }
-  /* 안내가 뜰 때 화면도 왼쪽으로 살짝 밀려 옆 장이 보였다가 돌아온다 (두 번). 손을 대면 멈춘다 */
-  @media (prefers-reduced-motion: no-preference) { .pager.peek .page { animation: peek 1s ease-in-out 6.2s 2; } }
-  @keyframes peek { 45%, 55% { transform: translateX(-44px); } }
+  /* 3초마다 한 번씩 왼쪽으로 살짝 밀려 옆 장이 보였다가 돌아온다 (3초 가운데 1초만 움직인다). 손을 대거나 넘기면 멈춘다 */
+  @media (prefers-reduced-motion: no-preference) { .pager.peek .page { animation: peek 3s 1s infinite; } }
+  @keyframes peek { 0%, 67% { transform: none; animation-timing-function: ease-in-out; } 81%, 86% { transform: translateX(-44px); animation-timing-function: ease-in-out; } 100% { transform: none; } }
   @keyframes nudge { 50% { transform: translateX(16px); } }
 
   .page .panel > .rowbtn { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; padding-left: 2px; padding-right: 2px; }
@@ -719,10 +723,42 @@ function paintAlerts() {
   });
 }
 const paintFavBtn = (on) => { const b = $("favBtn"); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ICON.star(on)}<span>${on ? "즐겨찾기 됨" : "즐겨찾기"}</span>`; } };
+/* 알림 소리 (앱 1.4부터 소리 파일이 들어 있다. 앱 번호는 capacitor.config.json이 브라우저 이름 끝에 붙인다)
+   서버는 늘 'oneulgongpan' 통로로 보낸다. 그 통로가 휴대폰에 없으면 구글 알림이 앱의 기본 통로 'gongpan'으로 울린다.
+   그래서 '오늘~공판'을 고른 휴대폰에만 그 통로를 만들어 둔다. 1.3에는 둘 다 없어 예전 통로 'price'로 온다. */
+const SOUNDS = [["gongpan", "공판~"], ["oneulgongpan", "오늘~공판"]];
+const hasSounds = () => { const m = /OneulGongpan\/(\d+)\.(\d+)/.exec(navigator.userAgent); return !!push() && !!m && (+m[1] > 1 || +m[2] >= 4); };
+const getSound = () => store.get("sound", "") === "oneulgongpan" ? "oneulgongpan" : "gongpan";
+async function setSoundChannels() {
+  const p = push(), pick = getSound();
+  try {
+    for (const [id, name] of SOUNDS) {
+      if (id === "gongpan" || id === pick) await p.createChannel({ id, name: `즐겨찾기 시세 (${name})`, description: "즐겨찾기한 품목의 그날 시세", importance: 3, vibration: true, sound: `${id}.mp3` });
+      else await p.deleteChannel({ id });
+    }
+    for (const id of ["price", "fcm_fallback_notification_channel"]) await p.deleteChannel({ id });
+    return true;
+  } catch { return false; }
+}
+const soundCard = () => hasSounds() ? `<div class="sndcard"><b id="sndT">알림 소리</b><div class="snds" role="group" aria-labelledby="sndT">${
+  SOUNDS.map(([id, name]) => `<button type="button" data-sound="${id}" aria-pressed="${id === getSound()}">${name}</button>`).join("")}</div><small>누르면 소리를 들려 드리고 그 소리로 바뀌어요.</small></div>` : "";
+let sndPlay = null;
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sound]");
+  if (!b) return;
+  sndPlay?.pause();
+  sndPlay = new Audio(`sounds/${b.dataset.sound}.mp3`);
+  sndPlay.play().catch(() => {});
+  const before = getSound();
+  store.set("sound", b.dataset.sound);
+  if (!await setSoundChannels()) { store.set("sound", before); say("소리를 바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요."); }
+  document.querySelectorAll("[data-sound]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.sound === getSound()));
+});
 function startAlerts() {
   const p = push();
   if (!p) return;
-  p.createChannel?.({ id: "price", name: "즐겨찾기 시세", description: "즐겨찾기한 품목의 그날 시세", importance: 3 })?.catch?.(() => {});
+  if (hasSounds()) setSoundChannels();
+  else p.createChannel?.({ id: "price", name: "즐겨찾기 시세", description: "즐겨찾기한 품목의 그날 시세", importance: 3 })?.catch?.(() => {});
   p.addListener("notificationActionPerformed", (e) => {  // 알림을 누르면 그 품목 화면으로
     const d = e?.notification?.data;
     if (d?.item) location.hash = itemHash(d.item, d.variety, d.unit);
@@ -901,7 +937,7 @@ async function viewHome() {
   const cards = favs.length ? await favCards(favs, true) + `<div style="margin-top:12px">${moodCard()}</div>`
     : `${moodCard()}<div class="popnote">아래 <b>시세 검색</b>으로 품목을 찾아 <b>☆ 즐겨찾기</b>를 누르면<br>여기에 내 품목 시세가 모여요.</div>`;
   if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
-  $("view").querySelector(".home-favs").innerHTML = `${cards}<button class="more-btn gopen" data-go="#/log">판매 일지</button><button class="more-btn gopen" data-go="#/news">농사 소식과 지원금 찾기</button><button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
+  $("view").querySelector(".home-favs").innerHTML = `${cards}${soundCard()}<button class="more-btn gopen" data-go="#/log">판매 일지</button><button class="more-btn gopen" data-go="#/news">농사 소식과 지원금 찾기</button><button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
   $("coachAgain").addEventListener("click", () => { store.set("coach", {}); window.scrollTo(0, 0); coach("home", 200); });
   coach("home", 900);
 }
@@ -1050,7 +1086,7 @@ function coach(key, wait) {
   const seq = renderSeq, steps = COACH[key];
   const begin = () => {
     if (seq !== renderSeq || document.querySelector(".coach")) return;
-    if (!$("intro").hidden) return void setTimeout(begin, 500);
+    if ($("intro") && !$("intro").hidden) return void setTimeout(begin, 500);  // 로고 화면은 끝나면 지워진다
     if (key !== "lots" && ($("view").querySelector(".pager")?.scrollLeft || 0) > 5) return;
     if (document.activeElement?.matches("input, select") || !document.querySelector(steps[0].at)) return;  // 숫자를 넣는 중에는 끼어들지 않는다
     store.set("coach", { ...store.get("coach", {}), [key]: 1 });
@@ -1060,7 +1096,7 @@ function coach(key, wait) {
     el.setAttribute("aria-label", "사용법");
     document.body.append(el);
     let i = 0, hole = null;
-    const close = () => { el.remove(); removeEventListener("hashchange", close); removeEventListener("resize", draw); };
+    const close = () => { el.remove(); if (key === "item") $("view").querySelector(".pager")?.classList.add("peek"); removeEventListener("hashchange", close); removeEventListener("resize", draw); };
     const draw = () => {
       const st = steps[i], t = document.querySelector(st.at);
       if (!t) return close();
@@ -1467,10 +1503,15 @@ function startPager() {
   const pager = $("view").querySelector(".pager"), bar = $("view").querySelector(".ptabs"), tabs = [...bar.children];
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   let now = -1;
+  // 밀려 있는 중에 손을 대면 제자리로 돌아온 뒤에 멈춘다 (갑자기 튀면 누르려던 단추를 놓친다)
+  const stopPeek = () => {
+    if (new DOMMatrix(getComputedStyle(pager.children[0]).transform).m41 === 0) pager.classList.remove("peek");
+    else pager.addEventListener("animationiteration", () => pager.classList.remove("peek"), { once: true });
+  };
   const show = (i) => {
     if (i === now || !tabs[i]) return;
     now = i;
-    if (i > 0) pager.classList.remove("peek");
+    if (i > 0) stopPeek();
     $("view").querySelector(".pedge.l").classList.toggle("off", i === 0);
     $("view").querySelector(".pedge.r").classList.toggle("off", i === tabs.length - 1);
     $("view").querySelector(".phint").classList.toggle("off", i > 0 || $("view").querySelector(".phint").classList.contains("off"));
@@ -1485,7 +1526,7 @@ function startPager() {
     pager.scrollTo({ left: i * pager.clientWidth, behavior });
   });
   pager.addEventListener("scroll", () => show(Math.round(pager.scrollLeft / pager.clientWidth)), { passive: true });
-  pager.addEventListener("pointerdown", () => { pager.classList.remove("peek"); $("view").querySelector(".phint").classList.add("off"); });
+  pager.addEventListener("pointerdown", () => { stopPeek(); $("view").querySelector(".phint").classList.add("off"); });
   // 컴퓨터에서는 마우스로 끌어도 넘어간다 (휴대폰 손가락은 브라우저가 알아서 넘긴다)
   let drag = null, timer = 0;
   pager.addEventListener("pointerdown", (e) => {
@@ -1561,7 +1602,7 @@ async function viewItem(name, variety, unit) {
     </section>${sheets.map((x) => `<section class="page"><h3>${x.title}</h3><div class="panel">${x.body}</div>${x.after}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint"><span>옆으로 옮겨보세요</span><i aria-hidden="true">→</i></div></div>
     <nav class="ptabs" aria-label="보고 싶은 내용">${["가격", ...sheets.map((x) => x.tab)].map((t) => `<button type="button">${t}</button>`).join("")}</nav></div>`;
   document.body.classList.add("paged");
-  // 동그라미로 알려 주는 첫 번에는 "옆으로 옮겨보세요"가 겹치지 않게 뺀다
+  // 동그라미로 알려 주는 첫 번에는 "옆으로 옮겨보세요"가 겹치지 않게 뺀다 (옆 장이 살짝 보이는 움직임은 동그라미가 끝나면 시작)
   if (!coachSeen("item")) { $("view").querySelector(".pager").classList.remove("peek"); $("view").querySelector(".phint").classList.add("off"); }
   startPager();
   coach("item", 2500);

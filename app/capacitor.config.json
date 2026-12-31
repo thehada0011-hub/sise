@@ -7,6 +7,7 @@
     "errorPath": "index.html"
   },
   "android": {
-    "backgroundColor": "#0d5c36"
+    "backgroundColor": "#0d5c36",
+    "appendUserAgent": "OneulGongpan/1.4"
   }
 }
