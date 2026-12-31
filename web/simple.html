@@ -1524,6 +1524,27 @@ function startPager() {
   });
   pager.addEventListener("scroll", () => show(Math.round(pager.scrollLeft / pager.clientWidth)), { passive: true });
   pager.addEventListener("pointerdown", () => { stopPeek(); $("view").querySelector(".phint").classList.add("off"); });
+  // 습관대로 위아래로 밀어도 넘어간다: 장의 맨 아래에서 더 밀어 올리면 다음 장, 맨 위에서 더 끌어 내리면 앞 장.
+  // 손을 댈 때 이미 끝에 닿아 있던 때만 넘긴다 (긴 목록을 빠르게 훑다가 갑자기 넘어가지 않게)
+  let pull = null;
+  pager.addEventListener("touchstart", (e) => {
+    const pg = e.target.closest(".page"), t = e.touches[0];
+    pull = null;
+    if (!pg || e.touches.length > 1 || e.target.closest("input")) return;
+    for (let el = e.target; el !== pg; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+    pull = { x: t.clientX, y: t.clientY, i: [...pager.children].indexOf(pg), top: pg.scrollTop <= 1, end: pg.scrollTop + pg.clientHeight >= pg.scrollHeight - 2 };
+  }, { passive: true });
+  pager.addEventListener("touchend", (e) => {
+    const d = pull, t = e.changedTouches[0];
+    pull = null;
+    if (!d) return;
+    const dx = t.clientX - d.x, dy = t.clientY - d.y;
+    if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+    const to = dy < 0 && d.end ? d.i + 1 : dy > 0 && d.top ? d.i - 1 : -1;
+    if (!pager.children[to]) return;
+    pager.children[to].scrollTop = 0;
+    pager.scrollTo({ left: to * pager.clientWidth, behavior });
+  }, { passive: true });
   // 컴퓨터에서는 마우스로 끌어도 넘어간다 (휴대폰 손가락은 브라우저가 알아서 넘긴다)
   let drag = null, timer = 0;
   pager.addEventListener("pointerdown", (e) => {
