@@ -1,0 +1,2047 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a6c42" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d4a30" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<title>오늘공판 - 전국 농산물 경매 시세</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d5c36'/%3E%3Cpath d='M0 16V7a7 7 0 0 1 7-7h18a7 7 0 0 1 7 7v9z' fill='white'/%3E%3Cg font-family='Malgun Gothic,sans-serif' font-size='13' font-weight='900' text-anchor='middle'%3E%3Ctext x='16' y='14' fill='%230d5c36'%3E오늘%3C/text%3E%3Ctext x='16' y='28' fill='white'%3E공판%3C/text%3E%3C/g%3E%3C/svg%3E">
+<style>
+  /* 70~80대 기준: 큰 글씨, 강한 대비, 손가락보다 큰 버튼, 색에만 의존하지 않는 표현 */
+  :root {
+    color-scheme: light dark;
+    /* 위쪽은 진한 초록(--head → --head2), 아래는 옅은 바탕(--bg) 위에 흰 칸(--card). --soft: 흰 칸 안의 단추 */
+    --head: #0a6c42; --head2: #075638; --veil: rgba(226,243,233,.7); --veil-ink: #064a2f; --mark: #d9480f; --cloud: rgba(232,245,238,.9);
+    --bg: #ecf2ee; --card: #ffffff; --soft: #eff4f1; --ink: #17191c; --ink2: #525a56; --line: #e4eae6; --edge: transparent;
+    /* 강조색은 초록 하나: --brand는 큰 단추, --green은 글자·선 */
+    --brand: #0a6c42; --on-brand: #ffffff; --green: #0a6c42; --green-soft: #e3f2e9;
+    --up: #d92d2a; --up-bg: #fdeceb; --down: #1c62d1; --down-bg: #e9f0fd; --flat-bg: #f1f4f2;
+    --star: #8a6400; --star-bg: #fff4d6;
+    --warn-bg: #fff6dc; --warn-line: #d9b74f;
+    --local: #d2691e; --local-dark: #0a6c42;  /* 지역 칸 글자·선택 표시도 같은 초록 (강조색 하나) */
+    --shadow: rgba(20, 30, 25, .12);
+    /* 모서리: 카드 20 · 단추와 표 칸 12 · 작은 칩은 끝까지 둥글게 */
+    --r: 20px; --rc: 12px;
+    /* 그래프 선: 전국, 지역 1~4 */
+    --s0: #0b8049; --s1: #1f6fd0; --s2: #e07b1a; --s3: #5b3fb0; --s4: #d14a8b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --head: #0d4a30; --head2: #0a3725; --veil: rgba(18,40,30,.72); --veil-ink: #d9f5e6; --mark: #ff922b; --cloud: rgba(16,33,25,.9);
+      --bg: #101513; --card: #1b2320; --soft: #27312d; --ink: #f0f3f1; --ink2: #aeb8b2; --line: #2d3733; --edge: transparent;
+      --brand: #17804c; --on-brand: #ffffff; --green: #56cc92; --green-soft: #17322a;
+      --up: #ff8a80; --up-bg: #3a1a18; --down: #8ab4ff; --down-bg: #15243d; --flat-bg: #27312d;
+      --star: #f2c14e; --star-bg: #3a2f10;
+      --warn-bg: #2e2610; --warn-line: #7a6220;
+      --local-dark: #56cc92;
+      --shadow: rgba(0, 0, 0, .4);
+      --s0: #2fa56b; --s1: #3987e5; --s2: #d95926; --s3: #9085e9; --s4: #d55181;
+    }
+  }
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  /* 글씨 크기는 setSize()가 정한다. --u = 화면에 실제로 보이는 1rem (휴대폰 글자 설정까지 더한 값) */
+  html { --u: 16px; --min: 13px; }
+  .fontprobe { position: absolute; visibility: hidden; font-size: 100px; line-height: 1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 1.25rem/1.45 "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 430px; margin: 0 auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+  svg { display: block; }
+  button { transition: transform .12s ease-out; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+  /* 시작 화면: 흰 '오늘'과 초록 '공판' 두 판이 만나 로고가 되고, 다시 위아래로 열리며 시세가 나온다 */
+  #intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #0d5c36; }
+  #intro[hidden] { display: none; }
+  #intro .half { position: absolute; left: 0; right: 0; height: 50.1%; display: flex; justify-content: center; }
+  #intro .top { top: 0; background: #fff; align-items: flex-end; } #intro .bot { bottom: 0; background: #0d5c36; align-items: flex-start; }
+  #intro img { width: min(66vw, 300px); height: auto; display: block; margin: 10px 0; }
+  #intro p { position: absolute; left: 0; right: 0; bottom: calc(40px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; font-size: 1.15rem; font-weight: 700; }
+  #intro.open { background: none; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    #intro .top { animation: introTop .9s cubic-bezier(.2, .8, .2, 1) both; }
+    #intro .bot { animation: introBot .9s cubic-bezier(.2, .8, .2, 1) both; }
+    #intro p { animation: introText .5s ease-out .8s both; }
+    #intro.open .top { transform: translateY(-101%); } #intro.open .bot { transform: translateY(101%); }
+    #intro.open .half { animation: none; transition: transform .6s cubic-bezier(.6, 0, .8, .4); }
+  }
+  @media (prefers-reduced-motion: reduce) { #intro.open { opacity: 0; } }
+  @keyframes introTop { from { transform: translateY(-100%); } to { transform: none; } }
+  @keyframes introBot { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes introText { from { opacity: 0; } to { opacity: 1; } }
+
+  /* 위쪽 줄 */
+  .topbar { position: sticky; top: 0; z-index: 5; background: var(--head); color: #fff; }
+  .topbar :focus-visible { outline-color: #fff; }
+  .topbar .in { max-width: 430px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px; min-height: 4.5rem; }
+  .topbar h1 { flex: 1; font-size: 1.7rem; font-weight: 800; margin: 0; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .back { flex: none; display: none; align-items: center; gap: 4px; min-height: 3.5rem; padding: 0 14px 0 8px;
+    border: 0; border-radius: var(--rc); background: rgba(255,255,255,.16); color: #fff; font-weight: 700; font-size: 1.15rem; }
+  .back svg { width: 1.4em; height: 1.4em; }
+  body.sub .back { display: inline-flex; }
+  .size-btn { flex: none; min-width: 3.5rem; min-height: 3.5rem; border: 0; border-radius: var(--rc);
+    background: rgba(255,255,255,.16); color: #fff; font-weight: 700; font-size: 1.1rem; line-height: 1.1; padding: 4px 8px; }
+  .size-btn small { display: block; font-size: max(0.875rem, var(--min)); white-space: nowrap; font-weight: 600; }
+
+  .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .home-bar .tile { position: relative; min-width: 0; padding-left: 6px; padding-right: 6px; }
+  .tile .new { position: absolute; top: -9px; right: 8px; background: #d92d2a; color: #fff; border-radius: 99px; padding: 1px 8px; font-size: max(0.85rem, var(--min)); font-weight: 800; line-height: 1.35; }
+  /* 새 첫 화면: 날짜 → 즐겨찾기 카드 → 아래에 붙은 단추 줄 */
+  .home-date { font-size: 1.2rem; font-weight: 700; color: var(--green); text-align: center; padding: 14px 0 10px; }
+  .home-favs { padding-bottom: 12px; }
+  /* 첫 화면은 늘 화면 한 장 높이: 즐겨찾기가 적어도 검색 판은 맨 아래에 (위쪽 줄 높이·아래 여백 24px을 뺀 높이) */
+  .homewrap { display: flex; flex-direction: column; box-sizing: border-box; padding-bottom: calc(4.5 * var(--u) + 24px);
+    min-height: calc(100vh - max(4.5rem, 3.5rem + 20px) - env(safe-area-inset-top) - 24px - env(safe-area-inset-bottom));  /* 옛 안드로이드용 */
+    min-height: calc(100dvh - max(4.5rem, 3.5rem + 20px) - env(safe-area-inset-top) - 24px - env(safe-area-inset-bottom)); }
+  .homewrap .home-favs { flex: 1; }
+  /* 요즘 시세 흐름 */
+  .mood { padding: 16px 18px 6px; margin-bottom: 12px; border-radius: var(--r); background: var(--card); }
+  .mhead { font-size: max(1rem, var(--min)); font-weight: 700; color: var(--ink2); }
+  .mword { font-size: 1.35rem; font-weight: 800; margin-top: 2px; }
+  .mword.up { color: var(--up); } .mword.down { color: var(--down); } .mword.flat { color: var(--ink); }
+  .msub { font-size: max(0.95rem, var(--min)); color: var(--ink2); margin-top: 2px; }
+  .mcols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; margin-top: 10px; }
+  .mcols > div > span { font-size: max(0.95rem, var(--min)); font-weight: 700; color: var(--ink2); }
+  .mchip { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: max(2.6rem, 40px); padding: 0;
+    border: 0; border-top: 1px solid var(--line); background: transparent; font-size: max(1.05rem, var(--min)); font-weight: 600; color: var(--ink); text-align: left; }
+  .mchip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mchip b { flex: none; font-variant-numeric: tabular-nums; }
+  .mchip.up b { color: var(--up); } .mchip.down b { color: var(--down); }
+  .big .mcols { grid-template-columns: 1fr; row-gap: 10px; }
+  .rtag { font-size: max(0.95rem, var(--min)); font-weight: 600; margin-top: 3px; color: var(--ink2); }
+  /* 농사 소식: 첫 화면 한 줄과 소식 목록 */
+  .nline { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 3.25rem; padding: 12px 16px; margin-bottom: 8px; text-align: left; color: var(--ink);
+    background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); font-size: 1.1rem; line-height: 1.35; }
+  .nline.pest em { font-style: normal; color: var(--star); }
+  .nline small { font-size: max(0.95rem, var(--min)); font-weight: 700; color: var(--ink2); white-space: nowrap; }
+  .nline span { flex: 1; min-width: 0; } .nline b { display: block; font-weight: 800; }
+  .nline .nt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nline i { flex: none; font-style: normal; font-weight: 800; }
+  .page.news { display: flex; flex-direction: column; gap: 10px; }
+  .page.news > h3 { margin-bottom: 4px; }
+  .nitem, .nact { flex: none; border-radius: var(--r); padding: 16px 18px; text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; }
+  .nitem { background: var(--card); color: var(--ink); }
+  .nitem b { display: block; font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+  .nitem small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 10px; font-size: max(1.05rem, var(--min)); font-weight: 600; color: var(--ink2); }
+  .nitem small i { font-style: normal; font-weight: 800; color: var(--green); }
+  .ntags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .ntags em { padding: 3px 10px; border-radius: var(--rc); background: var(--soft); color: var(--green); font-style: normal; font-size: max(1rem, var(--min)); font-weight: 800; }
+  .ntags .mine { background: var(--brand); color: var(--on-brand); }
+  .nact { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); color: var(--ink); }
+  .nact b { display: block; color: var(--green); font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
+  .nact small { display: block; margin-top: 3px; font-size: max(1.1rem, var(--min)); font-weight: 600; line-height: 1.4; }
+  .nact small { color: var(--ink2); }
+  .nact i { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding-bottom: 3px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-style: normal; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+  /* 얼마 받을까: 품목과 상자 수를 넣으면 지역별 예상 금액 */
+  .calc { position: relative; isolation: isolate; padding-top: 8px; }
+  .calc::before { content: ""; position: absolute; z-index: -1; inset: -2px -16px auto; height: 8rem; border-radius: 0 0 28px 28px; background: linear-gradient(var(--head), var(--head2)); }
+  .kbox { padding: 18px; border-radius: var(--r); background: var(--card); }
+  .kbox + .kbox { margin-top: 12px; }
+  .calc label, .calc .clab { display: block; margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; color: var(--ink2); }
+  .cchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .cchips button { min-height: max(3rem, 48px); padding: 6px 16px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: 1.15rem; font-weight: 700; }
+  .cchips .on { background: var(--brand); color: var(--on-brand); }
+  .cchips .find { background: transparent; color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
+  .calc select, .calc input { width: 100%; min-width: 0; min-height: max(3.4rem, 48px); padding: 8px 14px; border: 2px solid var(--ink2); border-radius: var(--rc); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; }
+  .calc select { margin-bottom: 18px; }
+  /* 판매 일지 */
+  .calc .sday { width: 100%; margin-bottom: 0; font-size: 1.2rem; }
+  .sbtn { width: 100%; min-height: max(3.5rem, 48px); margin-top: 12px; border: 0; border-radius: var(--rc); background: var(--brand); color: var(--on-brand); font-size: 1.25rem; font-weight: 800; }
+  .sbtn:disabled { background: var(--soft); color: var(--green); }
+  .calc .smore { margin-top: 12px; background: var(--card); }
+  .kbox .smore { margin-top: 10px; background: var(--soft); }
+  .snav { display: grid; grid-template-columns: max(3.2rem, 48px) minmax(0, 1fr) max(3.2rem, 48px); align-items: center; gap: 8px; text-align: center; }
+  .snav b { font-size: 1.4rem; font-weight: 800; }
+  .snav button { min-height: max(3.2rem, 48px); border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-size: 1.6rem; font-weight: 800; line-height: 1; }
+  .snav + .plabel { margin-top: 14px; }
+  .smonth { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: max(3.2rem, 48px); padding: 6px 2px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; font-weight: 700; }
+  .smonth span { min-width: 0; } .smonth span small { display: inline-block; white-space: nowrap; margin-left: 8px; font-size: max(1rem, var(--min)); font-weight: 600; color: var(--ink2); }
+  .smonth b { font-variant-numeric: tabular-nums; white-space: nowrap; } .smonth[aria-current] { color: var(--green); }
+  .kbox .gnote + .smonth { margin-top: 14px; }
+  .sale { border-top: 1px solid var(--line); } h3 + .sale { border-top: 0; }
+  .sale > summary { -webkit-tap-highlight-color: transparent; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 14px 0; min-height: 48px; cursor: pointer; list-style: none; }
+  .sale > summary::-webkit-details-marker { display: none; }
+  .sale summary b { display: block; font-size: 1.25rem; font-weight: 700; } .sale summary small { display: block; font-size: max(1rem, var(--min)); color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .sale .sr { margin-left: auto; text-align: right; } .sale .sr b { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .sale .sr small { color: var(--green); font-weight: 700; }
+  .sale .sedit { padding: 0 0 16px; }
+  .sacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .sacts button { min-height: max(3.2rem, 48px); border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: 1.15rem; font-weight: 700; }
+  .sacts .save { background: var(--brand); color: var(--on-brand); } .sacts .sure { background: var(--up-bg); color: var(--up); }
+  /* 낙찰 내역의 내 출하를 계산으로 넘기는 단추 */
+  .sline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: 2px 0 4px; }
+  .smine { min-height: 44px; margin-left: auto; padding: 4px 12px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-size: max(1.05rem, var(--min)); font-weight: 800; white-space: nowrap; }
+  .shipbox > b { display: block; font-size: 1.4rem; font-weight: 800; word-break: keep-all; }
+  .shipbox > small { display: block; font-size: max(1.05rem, var(--min)); color: var(--ink2); word-break: keep-all; }
+  .slots { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; font-variant-numeric: tabular-nums; }
+  .slots span, .slots b { white-space: nowrap; } .slots div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 1.2rem; } .slots b { font-weight: 800; }
+  .slots .sum { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 800; }
+  .cprice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .cprice input { font-size: 1.8rem; font-weight: 800; text-align: right; padding: 4px 14px; font-variant-numeric: tabular-nums; }
+  .cfill { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
+  .cfill button { min-height: 48px; padding: 6px 14px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: max(1.05rem, var(--min)); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cfill b { color: var(--green); }
+  .cnum { display: grid; grid-template-columns: max(3.4rem, 48px) minmax(0, 1fr) max(3.4rem, 48px); gap: 8px; }
+  .cnum input { text-align: center; font-size: 1.8rem; font-weight: 800; padding: 4px; font-variant-numeric: tabular-nums; }
+  .cnum button { border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-size: 1.9rem; font-weight: 800; line-height: 1; padding: 0; }
+  .csum { margin-top: 10px; font-size: 1.1rem; color: var(--ink2); text-align: center; }
+  .cres .plabel { font-size: 1.15rem; font-weight: 700; color: var(--ink2); word-break: keep-all; }
+  .cres .price { margin-top: 4px; font-size: min(3.2rem, 13.5vw); white-space: nowrap; }
+  .cres .price.long { font-size: min(1.6rem, 7vw); }
+  .cres .gnote { margin: 8px 0 0; padding: 0; word-break: keep-all; }
+  .cres > h3 { margin: 0 0 4px; }
+  .kbox.cfee { padding-top: 10px; padding-bottom: 10px; } .kbox.cfee[open] { padding-bottom: 18px; }
+  .cfee summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+  .cfee summary::-webkit-details-marker { display: none; }
+  .cfee summary b { display: block; font-size: 1.35rem; font-weight: 800; } .cfee summary small { display: block; font-size: max(1.05rem, var(--min)); font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .cfee summary i { flex: none; padding: 8px 14px; border-radius: var(--rc); background: var(--soft); color: var(--green); font-style: normal; font-size: max(1.1rem, var(--min)); font-weight: 800; white-space: nowrap; }
+  .cfee summary i::after { content: "펼치기 ▾"; } .cfee[open] summary i::after { content: "접기 ▴"; }
+  .calc .cf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 8.2rem) 1.3rem; align-items: center; gap: 0 8px; padding: 10px 0; }
+  .calc .cf label { margin: 0; color: var(--ink); word-break: keep-all; }
+  .cf small { display: block; font-size: max(1rem, var(--min)); font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .calc .cf input { padding: 8px 12px; text-align: right; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  .cfee .gnote { margin: 4px 0 0; word-break: keep-all; }
+  .popnote { font-size: 1.05rem; color: var(--ink2); text-align: center; padding: 12px 8px 0; }
+  /* 검색 판: 화면 맨 아래에 늘 고정. 맨 끝 글이 가리지 않게 .homewrap 아래를 비워 둔다 */
+  .home-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; max-width: 430px; margin: 0 auto;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  .home-bar .tile { flex-direction: row; gap: 10px; min-height: 3.8rem; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--ink); font-size: 1.25rem; }
+  .home-bar .tile svg { color: inherit; } .home-bar .tile:first-child { background: var(--brand); color: var(--on-brand); }
+  /* 초록 판과 같은 계열: 밝은 반투명 초록 + 흰 글씨 */
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 7rem;
+    border: 0; border-radius: var(--r); background: rgba(255,255,255,.14); color: var(--on-brand);
+    font-size: 1.35rem; font-weight: 800; }
+  .tile:active { background: rgba(255,255,255,.28); }
+  .tile svg { width: 2.4rem; height: 2.4rem; color: var(--on-brand); }
+  .tile.fav svg { color: #ffd54f; }
+  .tile small { font-size: max(1rem, var(--min)); font-weight: 600; color: rgba(255,255,255,.9); }
+
+  /* 품목 화면 */
+  .price { font-size: 3.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  /* 가격은 늘 검정. 빨강(올랐음)·파랑(내렸음)은 오르내림 글에만 쓴다 */
+  .price small { font-size: 1.6rem; font-weight: 700; margin-left: 4px; }
+  .chg { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700; border-radius: var(--rc); padding: 6px 12px; margin-top: 8px; }
+  .chg.up { color: var(--up); background: var(--up-bg); }
+  .chg.down { color: var(--down); background: var(--down-bg); }
+  .chg.flat { color: var(--ink2); background: var(--flat-bg); }
+  .range { font-size: 1.1rem; color: var(--ink2); margin-top: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+
+  h3 { font-size: 1.35rem; margin: 26px 2px 10px; }
+  .panel { padding: 16px 18px; border-radius: var(--r); background: var(--card); }
+  .chart-note { font-size: 1.1rem; color: var(--ink2); margin-bottom: 6px; }
+  .chart-note b { color: var(--ink); }
+  .chart-sum { font-size: 1.15rem; font-weight: 700; margin-top: 8px; }
+
+  .rowbtn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 4rem;
+    background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--rc); padding: 10px 16px; margin-bottom: 8px; text-align: left; font-size: 1.2rem; }
+  .rowbtn b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rowbtn .sub { display: block; font-size: max(1rem, var(--min)); color: var(--ink2); }
+
+  .mkt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .mkt:last-child { border-bottom: 0; }
+  .mkt .nm { font-weight: 800; font-size: 1.2rem; }
+  .mkt .nm small { display: block; font-weight: 500; font-size: max(1rem, var(--min)); color: var(--ink2); }
+  .mkt .pr { font-weight: 800; font-size: 1.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mkt .tag { font-size: max(0.9rem, var(--min)); font-weight: 700; border-radius: 8px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  /* 다른 지역 시장 줄: 누르면 그 자리에서 상세가 펼쳐진다 */
+  .corp.mk { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; margin: 0; }
+  .corp.mk:last-child { border-bottom: 0; }
+  .corp.mk .mkt { border: 0; }
+  .corp.mk .cdetail { margin: 0 0 10px; }
+  .mkv { display: inline-block; width: .5em; height: .5em; margin: 0 4px .2em 12px; border-right: 3px solid var(--ink2); border-bottom: 3px solid var(--ink2); transform: rotate(45deg); }
+  .corp[aria-expanded="true"] .mkv { transform: rotate(-135deg); margin-bottom: -.05em; }
+  .tag.hi { background: var(--up-bg); color: var(--up); }
+  .tag.lo { background: var(--down-bg); color: var(--down); }
+  .more-btn { width: 100%; min-height: 3.5rem; margin-top: 8px; border: 0; border-radius: var(--rc); background: var(--soft); color: var(--green); font-weight: 800; }
+
+  /* 그래프 범례 · 지역(광주) 상세 */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 24px; height: 5px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .lp { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--local-dark); }
+  .lp small { font-size: 1.4rem; font-weight: 700; margin-left: 4px; }
+  .lsub { font-size: 1.05rem; color: var(--ink2); margin-top: 4px; }
+  .cmp { font-size: 1.2rem; font-weight: 800; margin-top: 8px; }
+  .cmp.up { color: var(--up); } .cmp.down { color: var(--down); }
+  .more { font-size: 1.15rem; font-weight: 700; color: var(--ink2); margin: 16px 4px 0; }
+  .corp { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: transparent; border: 0; padding: 16px 0; }
+  .corplist { border-top: 1px solid var(--line); margin-top: 14px; }
+  .corplist .corp + .corp, .morecorps .corp { border-top: 1px solid var(--line); }
+  .cdetail { display: none; border-top: 1px solid var(--line); margin-top: 8px; padding: 8px 0 6px; }
+  .corp[aria-expanded="true"] .cdetail { display: block; }
+  /* 긴 내역을 보는 동안 화면 아래에 계속 붙어 있는 접기 버튼. .page의 아래 여백(20px + 휴대폰 아래 단추줄)만큼 위에서 재므로 -8px라야 12px 위에 붙는다 */
+  .cclose { position: sticky; bottom: -8px; z-index: 2; display: block; width: 100%; min-height: 3.25rem; margin-top: 12px;
+    border: 0; border-radius: var(--rc); background: var(--local-dark); color: var(--card); font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 4px 14px var(--shadow); }
+  .dline { display: flex; justify-content: space-between; gap: 8px; font-size: 1.15rem; padding: 4px 0; }
+  .dline span { color: var(--ink2); }
+  .hdead { font-size: 1.1rem; font-weight: 800; margin: 10px 0 2px; }
+  .h > * { white-space: nowrap; }
+  .chg { word-break: keep-all; }
+  .dline { flex-wrap: wrap; } .dline b { white-space: nowrap; margin-left: auto; }
+  .h { display: grid; grid-template-columns: 3.2rem 1fr auto 5.2rem; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
+  .h:last-child { border-bottom: 0; }
+  .h b { font-variant-numeric: tabular-nums; }
+  /* 글씨가 크거나 숫자가 길면 두 줄로: 날짜·가격 / 물량·오르내림 */
+  .big .hlist .h, .hlist.lines2 .h { grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 0; }
+  .big .hlist .h > span:first-child, .hlist.lines2 .h > span:first-child { order: 1; font-weight: 800; }
+  .big .hlist .h > b, .hlist.lines2 .h > b { order: 2; font-size: 1.25rem; text-align: right; }
+  .big .hlist .h > .gq, .hlist.lines2 .h > .gq { order: 3; }
+  .big .hlist .h > .hd, .hlist.lines2 .h > .hd { order: 4; text-align: right; }
+  .hd { text-align: right; font-size: max(0.95rem, var(--min)); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hd.up { color: var(--up); } .hd.down { color: var(--down); } .hd.flat { color: var(--ink2); }
+  .ctop { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ctop .nm { font-size: 1.25rem; font-weight: 800; }
+  .ctop .nm small { display: block; font-size: max(1rem, var(--min)); font-weight: 500; color: var(--ink2); }
+  .ctop .pr { font-size: 1.5rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ctop .pr small { display: block; text-align: right; font-size: max(0.875rem, var(--min)); font-weight: 700; color: var(--ink2); line-height: 1.2; }
+  .badge { display: inline-block; font-size: max(0.9rem, var(--min)); font-weight: 800; color: var(--green); background: var(--green-soft); border-radius: 8px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  .grades { margin-top: 10px; border-top: 1px solid var(--line); }
+  .g { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 1.15rem; }
+  .g:last-child { border-bottom: 0; }
+  .gb { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: var(--rc); background: var(--flat-bg); font-weight: 800; }
+  .gq { color: var(--ink2); font-size: 1.05rem; }
+  .g b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .flocal { font-size: 1.15rem; color: var(--local-dark); margin-top: 8px; }
+  .badge.live { color: var(--local-dark); background: var(--green-soft); }
+  .livenote { font-size: 1.05rem; color: var(--local-dark); background: var(--green-soft); border-radius: var(--rc); padding: 8px 12px; margin-bottom: 10px; }
+  .gnote { font-size: 1.05rem; color: var(--ink2); padding: 4px 0 0; margin-top: 6px; }
+
+  /* 즐겨찾기 카드 */
+  .fcard { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r);
+    padding: 16px 18px; margin-bottom: 12px; }
+  .alertbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: max(3.2rem, 48px); margin-top: 10px; padding: 6px 14px;
+    border: 1px solid var(--green); border-radius: var(--rc); background: var(--card); color: var(--green); font: inherit; font-size: 1.15rem; font-weight: 800; }
+  .alertbtn svg { width: 1.4em; height: 1.4em; flex: none; }
+  .alertbtn.on { background: var(--green); color: var(--card); }
+  .alertbtn:disabled { opacity: .6; }
+  .set-btn svg { display: block; width: 1.4em; height: 1.4em; margin: 0 auto; } body.sub .set-btn { display: none; }
+  .setcard { margin-top: 12px; padding: 16px 18px; border-radius: var(--r); background: var(--card); } .setcard h2 { margin: 0; font-size: 1.15rem; } .setcard p { margin: 6px 0 0; color: var(--ink2); } .setcard p.warn { color: var(--up); font-weight: 700; }
+  .swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); } .swrow:first-of-type { margin-top: 10px; } .swrow > span { min-width: 0; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; } .swrow small { color: var(--ink2); font-weight: 600; }
+  .swrow .alertbtn { flex: none; width: auto; min-width: 6.4rem; margin: 0; }
+  .favwrap { margin-bottom: 18px; } .favwrap .fcard { margin-bottom: 0; } .favwrap .alertbtn { margin-top: 6px; }
+  .fcard .name { font-size: 1.6rem; font-weight: 800; }
+  .fcard .name span { font-size: 1.2rem; font-weight: 600; color: var(--ink2); margin-left: 6px; }
+  .fcard .unit { font-size: 1.05rem; color: var(--ink2); }
+  .fcard .price { font-size: 2.8rem; margin-top: 6px; }
+  /* 첫 화면 위: 날짜와 내 지역 */
+  /* 초록 판이 아래 칸 뒤까지 내려가서, 첫 칸이 그 위에 살짝 겹친다 */
+  .hboard { margin: -1px -16px 0; padding: 4px 16px 56px; border-radius: 0 0 28px 28px; background: linear-gradient(var(--head), var(--head2)); color: #fff; }
+  .hboard + * { position: relative; margin-top: -44px; }
+  .hdate { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; word-break: keep-all; }
+  .hdate small { display: block; margin-top: 2px; font-size: max(1rem, var(--min)); font-weight: 500; letter-spacing: 0; color: rgba(255,255,255,.86); }
+  .hreg { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 3.25rem; margin-top: 12px; padding: 6px 16px; text-align: left;
+    border: 0; border-radius: var(--rc); background: rgba(255,255,255,.16); color: #fff; font-size: 1.1rem; }
+  .hreg b { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .hreg small { flex: none; font-size: max(1rem, var(--min)); font-weight: 700; }
+  /* 첫 화면 즐겨찾기: 한 줄에 한 품목, 이름은 왼쪽 · 가격은 오른쪽 */
+  .flist { background: var(--card); border-radius: var(--r); overflow: hidden; }
+  .frow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 18px; text-align: left;
+    border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); }
+  .frow:first-child { border-top: 0; }
+  .frow:active:not(:disabled) { transform: none; background: var(--soft); }
+  .frow .fl { flex: 1; min-width: 0; }
+  .frow .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frow .name { font-size: 1.4rem; font-weight: 800; line-height: 1.25; }
+  .frow .sub2 { font-size: max(1rem, var(--min)); color: var(--ink2); }
+  .frow .sub2 b { font-size: 1.1rem; color: var(--ink); }
+  /* 내 지역을 골랐을 때: 전국과 지역을 위아래에 놓고, 지역은 전국보다 조금 작게 */
+  .frow.cmp { display: block; }
+  .frow.cmp .ftop { display: flex; align-items: center; gap: 10px; }
+  .frow.cmp .rtag { flex: none; margin-top: 0; }
+  .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 6px 10px; margin-top: 8px; }
+  .pgrid .lb { font-size: max(1.1rem, var(--min)); font-weight: 700; color: var(--ink2); word-break: keep-all; }
+  .pgrid .lb small { font-size: max(0.875rem, var(--min)); font-weight: 600; margin-left: 4px; }
+  .pgrid .price, .pgrid .mini { text-align: right; white-space: nowrap; margin-top: 0; }
+  .pgrid .price.sm { font-size: 1.45rem; font-weight: 700; } .pgrid .price.sm + .mini { font-weight: 600; }
+  .pgrid .none { grid-column: 2 / -1; text-align: right; font-size: max(1rem, var(--min)); color: var(--ink2); }
+  .frow .fr { flex: none; text-align: right; }
+  .frow .price { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .frow .price small { font-size: 1.05rem; font-weight: 700; margin-left: 2px; }
+  .frow .mini { font-size: 1.05rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .frow .mini.up { color: var(--up); } .frow .mini.down { color: var(--down); } .frow .mini.flat { color: var(--ink2); }
+
+  .legend button { font: inherit; color: inherit; background: none; border: 0; border-radius: var(--rc); min-height: max(2.4rem, 36px); padding: 2px 8px; margin-left: -8px; margin-right: 8px; white-space: nowrap; }
+  .legend button[aria-pressed="true"] { background: var(--flat-bg); font-weight: 800; }
+
+
+  .ser-t { display: none; } .ser-t.on { display: block; }
+  .ser .hl { display: none; } .ser.on .hl { display: inline; }
+  .ser { transition: opacity .25s ease-out; }
+  .focus .ser:not(.on) { opacity: .13; }
+  .focus .ser.on .ln { stroke-width: 4; }
+  /* 가격 그래프: 가장 비쌀 때·쌀 때 칸, 손가락으로 짚으면 그날 값, 화면에 들어올 때 왼쪽부터 그려지는 움직임 */
+  .hilo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 10px; }
+  .ser-t.hilo:not(.on) { display: none; } .ser-t.hilo.on { display: grid; }
+  .hilo div { line-height: 1.35; }
+  .hilo span { display: block; font-size: max(0.95rem, var(--min)); color: var(--ink2); }
+  .hilo b { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .plot { position: relative; }
+  .plot svg { width: 100%; height: auto; overflow: visible; touch-action: pan-y; cursor: crosshair; border-radius: 6px; }
+  .ptip { position: absolute; top: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .12s; background: var(--card); border: 1.5px solid var(--line);
+    border-radius: var(--rc); box-shadow: 0 4px 14px var(--shadow); padding: 6px 10px; font-size: max(0.95rem, var(--min)); line-height: 1.4; white-space: nowrap; }
+  .ptip.show { opacity: 1; }
+  .ptip div { display: flex; align-items: center; gap: 6px; } .ptip div b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
+  .ptip i { width: 14px; height: 4px; border-radius: 2px; }
+  .cross { opacity: 0; } .cross.show { opacity: 1; }
+  .plot .halo { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  @media (prefers-reduced-motion: no-preference) {
+    .plot.wait .draw { clip-path: inset(-20px 100% -20px -20px); }
+    .plot.wait .enddot { opacity: 0; }
+    .plot.go .draw { animation: draw 1.3s cubic-bezier(.45, .05, .25, 1) both; }
+    .plot.go .enddot { animation: pop .35s ease-out 1.2s both; transform-box: fill-box; transform-origin: center; }
+    .plot.go .halo { animation: halo 1.6s ease-out 1.5s 3; }
+  }
+  @keyframes draw { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+  @keyframes halo { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+
+  /* 법인·공판장 카드: 머리를 누르면 펼치고, 안에서 탭(낙찰 내역 / 등급별 / 최근 경매)을 고른다 */
+  .chead { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; margin: 2px 0 10px; }
+  .tab { flex: 1; min-height: max(2.8rem, 36px); border: 0; border-radius: var(--rc); background: var(--soft); font: inherit; font-size: 1.05rem; font-weight: 800; color: var(--ink2); }
+  .tab.on { background: var(--green-soft); color: var(--green); }
+  .pane { display: none; } .pane.on { display: block; }
+  .ldays::-webkit-scrollbar { display: none; }
+  .ldays { scrollbar-width: none; overscroll-behavior-x: contain; display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+  .lday { flex: none; min-height: max(2.4rem, 36px); padding: 0 14px; border: 0; border-radius: 999px; background: var(--soft); font: inherit; font-size: max(1rem, var(--min)); font-weight: 800; color: var(--ink2); }
+  .lday.on { background: var(--ink); color: var(--bg); }
+  .lfind { width: 100%; min-height: 3rem; font: inherit; font-size: 1.05rem; padding: 8px 12px; margin: 2px 0 8px; border: 1px solid var(--ink2); border-radius: var(--rc); background: var(--card); color: var(--ink); }
+  .lfound { font-size: 1.1rem; font-weight: 800; color: var(--local-dark); padding: 6px 0; }
+  .lfound.none { color: var(--ink2); }
+  .ship[hidden], .lfound[hidden] { display: none; }
+  .lsum { font-size: max(1rem, var(--min)); color: var(--ink2); margin: 2px 0 6px; }
+  .ship { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .ship:last-child { border-bottom: 0; }
+  .shead { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .shead b { font-size: 1.1rem; }
+  .shead span { font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+  .smeta { font-size: max(0.95rem, var(--min)); color: var(--ink2); }
+  .lot { display: flex; justify-content: space-between; font-size: 1.1rem; padding: 2px 0 0 10px; }
+  .lot b { font-variant-numeric: tabular-nums; }
+
+  /* 검색 */
+  .searchbox { position: sticky; top: calc(4.5rem + 2px + env(safe-area-inset-top)); margin: 0 -16px 14px; padding: 6px 16px 20px; border-radius: 0 0 24px 24px; background: var(--head); z-index: 4; }
+  .searchbox input { width: 100%; font: inherit; font-size: 1.5rem; padding: 16px 18px; border: 0; border-radius: var(--rc); background: var(--card); color: var(--ink); }
+
+  .searchbox :focus-visible { outline-color: #ffd54f; }
+  #view > .item-head, #view > h2:first-child { margin: 0 -16px 14px; padding: 4px 18px 20px; border-radius: 0 0 24px 24px; background: var(--head); color: #fff; word-break: keep-all; }
+  /* 내 지역 고르기 · 앱 정보 */
+  .regline { display: flex; justify-content: center; margin: 2px 0 6px; }
+  .regbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 3rem; padding: 4px 16px; border: 2px solid var(--local-dark);
+    border-radius: 999px; background: var(--card); color: var(--local-dark); font-weight: 800; font-size: 1.1rem; }
+  .regbtn small { font-weight: 600; color: var(--ink2); }
+  #view > .more-btn, .gopen { background: var(--card); }
+  .reggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .reggrid .rowbtn { justify-content: center; margin: 0; font-weight: 800; font-size: 1.3rem; }
+  .reggrid .rowbtn.on { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+  .rdot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; margin-right: 6px; vertical-align: 0.05em; flex: none; }
+  .regsave { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+  .regsave:disabled { background: var(--card); color: var(--ink2); border-color: var(--line); }
+  .lline { font-size: 1.05rem; color: var(--ink2); line-height: 1.55; }
+  .lline b { color: var(--local-dark); }
+  .lline .up { color: var(--up); font-weight: 700; } .lline .down { color: var(--down); font-weight: 700; }
+  .morecorps summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 3.2rem;
+    border-top: 1px solid var(--line); color: var(--green); font-weight: 800; }
+  .morecorps summary::-webkit-details-marker { display: none; }
+  .morecorps[open] summary { display: none; }
+  .stale { background: var(--warn-bg); border: 0; border-radius: var(--r); padding: 12px 14px; font-size: 1.1rem; margin: 0 0 12px; }
+  .about { font-size: max(1rem, var(--min)); color: var(--ink2); text-align: center; line-height: 1.5; padding: 18px 6px 6px; }
+  .about a { color: var(--ink2); font-weight: 700; }
+  .notice { background: var(--warn-bg); border: 0; border-radius: var(--r); padding: 14px 16px; font-size: 1.1rem; margin: 14px 0; }
+  .empty { text-align: center; color: var(--ink2); font-size: 1.2rem; padding: 40px 10px; }
+  .loading { text-align: center; color: var(--ink2); font-size: 1.3rem; padding: 60px 10px; }
+
+  /* 품목 화면: 휴대폰 크기 한 화면에 한 장씩, 옆으로 넘긴다. 글이 길면 그 장 안에서만 위아래로 움직인다 */
+  body.paged { overflow: hidden; }
+  .pagewrap { position: fixed; top: var(--tb, 65px); bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; }
+  .pagewrap::before { content: ""; position: absolute; z-index: -1; inset: -2px 0 auto; height: 18rem; border-radius: 0 0 28px 28px; background: linear-gradient(var(--head), var(--head2)); }
+  /* 양옆 가장자리의 흐린 띠: 그쪽에 장이 더 있다는 표시. 누르거나 미는 것은 그대로 뒤로 통한다 */
+  .pstage { position: relative; flex: 1; min-height: 0; display: flex; }
+  .pedge { position: absolute; z-index: 1; top: 0; bottom: 0; width: 34px; pointer-events: none; transition: opacity .25s; }
+  .pedge::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent, rgba(7,56,36,.24)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 70%); mask-image: linear-gradient(to right, transparent, #000 70%); }
+  .pedge::after { content: ""; position: absolute; top: 50%; right: 7px; width: 9px; height: 9px; margin-top: -5px; border: solid #fff; border-width: 3px 3px 0 0; transform: rotate(45deg); filter: drop-shadow(0 0 2px rgba(0,40,25,.7)); }
+  .pedge.r { right: 0; } .pedge.l { left: 0; transform: scaleX(-1); }
+  .pedge.off { opacity: 0; }
+  .pager { flex: 1; min-width: 0; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; outline: 0; }
+  .pager::-webkit-scrollbar { display: none; }
+  .pager.drag { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+  .page { flex: 0 0 100%; box-sizing: border-box; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); scroll-snap-align: start; scroll-snap-stop: always; }
+  .page > h3 { margin: 6px 4px 14px; color: #fff; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+  .pinfo { word-break: keep-all; padding: 2px 20px 8px; font-size: 1.1rem; color: rgba(255,255,255,.9); } .pinfo b { color: #fff; }
+  /* 가격 장 */
+  .pcard { padding: 20px; border-radius: var(--r); background: var(--card); }
+  .plabel { font-size: 1.2rem; font-weight: 600; color: var(--ink2); }
+  .pricebox .price { margin-top: 2px; font-size: min(3.8rem, 16vw); white-space: nowrap; }
+  .page .chg { background: none; padding: 0; margin-top: 8px; font-size: 1.25rem; }
+  /* 해마다 이맘때: 막대 길이로 견준다 */
+  .pyears { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; margin-top: 26px; }
+  .pyears div { display: contents; }  /* 세 줄이 같은 칸을 써야 막대 길이를 그대로 견줄 수 있다 */
+  .pyears span { font-size: max(1.05rem, var(--min)); color: var(--ink2); white-space: nowrap; }
+  .pyears i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--ink2); opacity: .35; }
+  .pyears b { text-align: right; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pyears .now span { color: var(--ink); font-weight: 700; } .pyears .now i { background: var(--green); opacity: 1; } .pyears .now b { font-weight: 800; }
+  .plocals { margin-top: 12px; padding-top: 0; padding-bottom: 0; }
+  .ploc { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 16px 0; } .ploc + .ploc { border-top: 1px solid var(--line); }
+  .ploc .pl b { font-size: 1.35rem; font-weight: 700; } .ploc .pl small { display: block; font-size: max(1rem, var(--min)); color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .ploc .pr { text-align: right; margin-left: auto; } .ploc .price { font-size: 2rem; } .ploc .price small { font-size: 1.2rem; } .ploc .chg { margin-top: 2px; font-size: 1.05rem; } .ploc .none { color: var(--ink2); }
+  .pacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .pacts button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 3.4rem; border: 0; border-radius: var(--rc); background: var(--card); color: var(--ink); font: inherit; font-size: 1.15rem; font-weight: 700; }
+  .pacts svg { width: 1.35em; height: 1.35em; flex: none; } .pacts .star svg { color: var(--star); } .pacts .star.on { background: var(--star-bg); }
+  .pnote { margin-top: 12px; padding: 16px 18px; border-radius: var(--r); background: var(--card); font-size: 1.15rem; line-height: 1.55; word-break: keep-all; } .pnote .up { color: var(--up); } .pnote .down { color: var(--down); } .pnote small { color: var(--ink2); font-size: max(0.95rem, var(--min)); }
+  /* 품목 이름 아래의 이름 단추: 누르면 그 장으로. 많으면 옆으로 밀린다 */
+  .ptabs { position: relative; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 12px 12px; flex: none; }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptabs button { flex: 1 0 auto; min-width: 48px; min-height: 48px; padding: 4px 8px; border: 0; border-radius: var(--rc); background: transparent; color: rgba(255,255,255,.9); font: inherit; font-size: max(1.15rem, var(--min)); font-weight: 700; white-space: nowrap; }
+  .ptabs [aria-current] { background: #fff; color: #075638; font-weight: 800; }
+  /* 처음 한 번: 실제 화면의 단추에 동그라미를 치고 화살표로 알려 준다 */
+  .coach { position: fixed; inset: 0; z-index: 45; overflow: hidden; touch-action: none; }
+  .coach svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .coach .ink { fill: none; stroke: var(--mark); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+  .cbox { position: absolute; left: 16px; right: 16px; max-width: 398px; margin: 0 auto; width: fit-content; text-align: center; color: var(--veil-ink); word-break: keep-all; background: var(--cloud); box-shadow: 0 0 18px 14px var(--cloud); border-radius: var(--r); }
+  .cbox b { display: block; font-size: min(2.6rem, 10vw); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+  .cbox p { margin: 4px 0 14px; font-size: min(1.5rem, 6vw); font-weight: 700; line-height: 1.35; }
+  .cbox button { min-width: 9rem; min-height: max(3.4rem, 48px); padding: 0 28px; border: 0; border-radius: var(--rc); background: var(--brand); color: var(--on-brand); font: inherit; font-size: 1.3rem; font-weight: 800; }
+  @media (prefers-reduced-motion: no-preference) { .coach .ink { animation: ink .55s ease-out both; } .coach .ink.a2 { animation-delay: .5s; animation-duration: .35s; } .coach .ink.a3 { animation-delay: .8s; animation-duration: .2s; } }
+  @keyframes ink { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dashoffset: 0; } }
+  /* 가격을 읽고 난 6초 뒤에 2초쯤 보였다가 사라지는 안내 (그 전에 넘기면 나오지 않는다) */
+  .phint { position: absolute; z-index: 2; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; background: var(--veil); color: var(--veil-ink); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: hint 2.3s ease-out 6s both; }
+  .phint span { font-size: min(2.7rem, 10.4vw); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; white-space: nowrap; }
+  .phint i { font-style: normal; font-size: min(4rem, 16vw); font-weight: 700; line-height: 1; }
+  .phint.off { display: none; }
+  @keyframes hint { 0% { opacity: 0; } 10%, 88% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: no-preference) { .phint i { animation: nudge 1s ease-in-out 6s 2; } }
+  /* 3초마다 한 번씩 왼쪽으로 살짝 밀려 옆 장이 보였다가 돌아온다 (3초 가운데 1.2초만 움직인다). 손을 대거나 넘기면 멈춘다 */
+  @media (prefers-reduced-motion: no-preference) { .pager.peek .page { animation: peek 3s 1s infinite; } }
+  @keyframes peek { 0%, 60% { transform: none; animation-timing-function: ease-in-out; } 77%, 85% { transform: translateX(-26%); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+  @keyframes nudge { 50% { transform: translateX(16px); } }
+
+  .page .panel > .rowbtn { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; padding-left: 2px; padding-right: 2px; }
+  .page .panel > .rowbtn:first-child { border-top: 0; }
+  /* 듣는 중 화면 */
+  .btn { min-height: 4.25rem; border-radius: var(--rc); font-size: 1.4rem; font-weight: 800; border: 2px solid var(--ink); background: var(--card); color: var(--ink); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+
+  /* 큰 글씨 화면: 위쪽 줄·검색 단추가 한 줄에 들어가고, 나란히 놓던 칸은 위아래로 */
+  .huge .topbar h1 { font-size: 1.3rem; }
+  .huge .back, .huge .size-btn { font-size: max(1rem, var(--min)); }
+  .huge .size-btn small { font-size: max(0.75rem, var(--min)); }
+  .huge .home-bar .tile small { display: none; }
+  .home-bar .tile { white-space: nowrap; }
+  .huge .home-bar .tile svg { display: none; }  /* 큰 글씨: 단추 두 개가 나란히 들어가게 그림을 뺀다 */
+  .huge .frow .one { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  .max .frow { gap: 8px; padding: 14px 12px; }
+  .max .frow .price { font-size: 1.45rem; }
+  .max .pgrid .price.sm { font-size: 1.25rem; }
+  .huge .pgrid { grid-template-columns: minmax(0, 1fr) auto; }
+  .huge .pgrid .mini { grid-column: 1 / -1; margin-top: -4px; }
+  .huge .pricebox .price { font-size: min(2.9rem, 16vw); } .huge .pricebox .price small { font-size: 1.2rem; } .huge .pyears { grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; } .huge .pyears b { grid-column: 2; text-align: left; margin-bottom: 8px; } .huge .ploc .price { font-size: 1.7rem; }
+  .home-bar .tile svg { flex: none; width: calc(1.8 * var(--u)); height: calc(1.8 * var(--u)); }
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true" hidden>
+  <div class="half top"><img alt="" width="816" height="456" src="data:image/png;base64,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"></div>
+  <div class="half bot"><img alt="" width="816" height="456" src="data:image/png;base64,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"><p>전국 도매시장 경매 시세</p></div>
+</div>
+<script>
+// 앱을 새로 켰을 때 한 번만 보여 준다 (화면을 오가거나 새 버전으로 바뀔 때, 공유받은 품목 주소로 들어올 때는 안 나온다).
+// 시세를 받는 동안을 덮는 화면이라, 시세가 와 있으면 2.2초, 늦어도 3.5초 뒤에는 열린다. 누르면 바로 넘어간다.
+const intro = (() => {
+  const el = document.getElementById("intro"), t0 = Date.now();
+  let seen = true;
+  try { seen = !!sessionStorage.getItem("intro"); sessionStorage.setItem("intro", "1"); } catch {}
+  if (seen || !/^#?\/?$/.test(location.hash)) return { ready() {} };
+  el.hidden = false;
+  let done = false;
+  const open = () => {
+    if (done) return;
+    done = true;
+    el.classList.add("open");
+    setTimeout(() => el.remove(), 650);
+  };
+  el.addEventListener("pointerdown", open);
+  setTimeout(open, 3500);
+  return { ready() { setTimeout(open, Math.max(0, 2200 - (Date.now() - t0))); } };
+})();
+</script>
+<div class="topbar"><div class="in">
+  <button class="back" id="backBtn" aria-label="처음 화면으로">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음
+  </button>
+  <h1 id="title">오늘공판</h1>
+  <button class="size-btn set-btn" data-go="#/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><small>설정</small></button>
+  <button class="size-btn" id="sizeBtn" aria-label="글씨 크기 바꾸기">가<small>글씨 크게</small></button>
+</div></div>
+<div class="wrap"><main id="view"><div class="loading">불러오는 중…</div></main></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const won = (v) => v == null ? "-" : Math.round(v).toLocaleString("ko-KR");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const synth = window.speechSynthesis;
+
+const ICON = {
+  bell: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none"/></svg>`,
+  speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`,
+  star: (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`,
+  news: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/></svg>`,
+  calc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 8a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1zM8 14v.01M12 14v.01M16 14v.01M8 17v.01M12 17v.01M16 17v.01"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>`,
+  share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>`,
+};
+
+// 품목 화면 공유: 갤럭시 공유 창(카카오톡·문자 등)을 띄우고, 안 되면 링크를 복사한다
+async function shareItem(name, r, date) {
+  const label = [name, hasVariety(r, name) ? r.variety : ""].filter(Boolean).join(" ");
+  const local = (r.locals || []).filter((x) => x.loc).map((x) => `\n${x.name} 평균 ${won(x.loc.avg)}원`).join("");
+  const text = `[오늘공판] ${label} ${r.unit}\n${dayText(date)} 전국 평균 ${won(r.avg)}원${local}`;
+  const url = location.href;
+  try {
+    if (navigator.share) { await navigator.share({ title: `${label} 시세`, text, url }); return; }
+  } catch (e) {
+    if (e.name === "AbortError") return; // 공유 창을 닫은 경우
+  }
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    alert("링크를 복사했어요.\n카카오톡이나 문자에 붙여넣기 하세요.");
+  } catch {
+    prompt("아래 주소를 길게 눌러 복사하세요", url);
+  }
+}
+
+let base = null;            // /api/simple: 날짜, 품목 이름 목록, 지역 목록
+const itemCache = new Map(); // "지역|품목 이름" → 품목 자료 (고른 지역 상세 포함)
+
+/* ---------------- 저장 (이 휴대폰에만) ---------------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+// 내 지역(여러 곳): 도매시장 지역 코드 목록 (["24", "36"] = 광주·전남). 처음 켤 때 고르고, 안 고르면 [](전국만)
+// null = 아직 한 번도 안 고름. 예전에는 한 곳만 "region"에 문자열로 저장했다.
+const MAX_REGIONS = 4;
+const LOCAL_COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];  // 지역별 그래프 선 색 (색약이어도 구분되게 고른 순서)
+function getRegionCodes() {
+  const v = store.get("regions", null);
+  if (Array.isArray(v)) return v;
+  const old = store.get("region", null);
+  return old == null ? null : old ? [old] : [];
+}
+const regionName = (code) => base?.regions?.find((r) => r.code === code)?.name || "";
+const myRegions = () => (getRegionCodes() || []).filter((c) => regionName(c)).slice(0, MAX_REGIONS);
+function saveRegions(codes) {
+  store.set("regions", codes);
+  try { localStorage.removeItem("region"); } catch {}
+  const names = codes.map(regionName);
+  say(names.length ? `내 지역을 ${names.join(", ")}로 정했어요.` : "전국 평균만 보여드릴게요.");
+  go("#/");
+}
+const favKey = (f) => [f.item, f.variety || "", f.unit || ""].join("|");
+// 저장된 값이 망가져 있어도(배열이 아니거나 항목이 이상해도) 첫 화면이 열리게 걸러 낸다
+const getFavs = () => {
+  const v = store.get("favs", null);
+  return Array.isArray(v) ? v.filter((f) => f && typeof f.item === "string") : [];
+};
+const isFav = (f) => getFavs().some((x) => favKey(x) === favKey(f));
+function toggleFav(f) {
+  const favs = getFavs();
+  const on = !isFav(f);
+  store.set("favs", on ? [...favs, { item: f.item, variety: f.variety || "", unit: f.unit || "" }] : favs.filter((x) => favKey(x) !== favKey(f)));
+  if (!on && hasAlert(f)) { store.set("alerts", getAlerts().filter((k) => k !== favKey(f))); syncAlerts(); }
+  return on;
+}
+
+/* ---------------- 즐겨찾기 시세 알림 ----------------
+   앱 1.3부터 들어 있는 기능이라, 없으면(웹·예전 앱) 버튼을 보여 주지 않는다.
+   품목마다 정해진 '주제'를 휴대폰이 직접 구독한다. 주제 이름은 server/push.py의 topic과 같아야 한다. */
+const push = () => window.Capacitor?.Plugins?.FirebaseMessaging;
+const alertTopic = (key) => "p1." + encodeURIComponent(key).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+const getAlerts = () => { const v = store.get("alerts", null); return Array.isArray(v) ? v.filter((k) => typeof k === "string") : []; };
+const hasAlert = (f) => getAlerts().includes(favKey(f));
+const alertLabel = (on) => `${ICON.bell(on)}<span>${on ? "시세 알림 켜짐" : "시세 알림 받기"}</span>`;
+const swLabel = (on) => `${ICON.bell(on)}<span>${on ? "켜짐" : "꺼짐"}</span>`;
+const alertBtn = (f) => push() ? `<button class="alertbtn ${hasAlert(f) ? "on" : ""}" aria-pressed="${hasAlert(f)}" data-alert="${esc(JSON.stringify([f.item, f.variety || "", f.unit || ""]))}">${alertLabel(hasAlert(f))}</button>` : "";
+// 고른 알림과 휴대폰이 실제로 구독한 주제를 맞춘다. 인터넷이 끊겨 못 맞춘 것은 다음에 앱을 켤 때 다시 한다.
+let alertSync = Promise.resolve(true);
+const syncAlerts = () => (alertSync = alertSync.then(syncAlertsNow, syncAlertsNow));
+async function syncAlertsNow() {
+  const p = push();
+  const want = getAlerts().map(alertTopic);
+  let done = store.get("alertsDone", null) || { token: "", topics: [] };
+  if (!p || (!want.length && !done.topics.length)) return true;
+  try {
+    const { token } = await p.getToken();
+    if (token !== done.token) done = { token, topics: [] };  // 새 휴대폰으로 옮겼거나 다시 깔았으면 처음부터 구독한다
+    for (const topic of want.filter((t) => !done.topics.includes(t))) {
+      await p.subscribeToTopic({ topic });
+      done.topics.push(topic); store.set("alertsDone", done);
+    }
+    for (const topic of done.topics.filter((t) => !want.includes(t))) {
+      await p.unsubscribeFromTopic({ topic });
+      done.topics = done.topics.filter((t) => t !== topic); store.set("alertsDone", done);
+    }
+    return true;
+  } catch { return false; }
+}
+async function toggleAlert(btn) {
+  if (btn.disabled) return;
+  const [item, variety, unit] = JSON.parse(btn.dataset.alert);
+  const f = { item, variety, unit }, key = favKey(f), on = !hasAlert(f);
+  btn.disabled = true;
+  try {
+    if (on) {
+      const { receive } = await push().requestPermissions();
+      if (receive !== "granted") { say("휴대폰 설정에서 ‘오늘공판’ 알림을 켜 주세요."); return; }
+      if (!isFav(f)) toggleFav(f);
+    }
+    const before = getAlerts();
+    store.set("alerts", on ? [...before, key] : before.filter((k) => k !== key));
+    const ok = await syncAlerts();
+    if (on && !ok) {
+      store.set("alerts", getAlerts().filter((k) => k !== key));
+      say("알림을 켜지 못했어요. 인터넷 연결을 확인해 주세요.");
+      return;
+    }
+    say(on ? "경매가 있는 날 오전 9시, 오후 5시쯤 알려 드려요." : "시세 알림을 껐어요.");
+  } catch { say("알림을 바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요."); }
+  finally {
+    btn.disabled = false;
+    paintAlerts();
+    if (isFav(f)) paintFavBtn(true);
+  }
+}
+function paintAlerts() {
+  document.querySelectorAll("[data-alert]").forEach((b) => {
+    const [item, variety, unit] = JSON.parse(b.dataset.alert), on = hasAlert({ item, variety, unit });
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = b.closest(".swrow") ? swLabel(on) : alertLabel(on);
+  });
+}
+const paintFavBtn = (on) => { const b = $("favBtn"); if (b) { b.classList.toggle("on", on); b.innerHTML = `${ICON.star(on)}<span>${on ? "즐겨찾기 됨" : "즐겨찾기"}</span>`; } };
+/* 알림 소리 "공판~" (앱 1.4부터 소리 파일이 들어 있다. 앱 번호는 capacitor.config.json이 브라우저 이름 끝에 붙인다)
+   서버는 늘 'oneulgongpan' 통로로 보낸다. 그 통로는 휴대폰에 만들지 않으므로 구글 알림이 앱의 기본 통로 'gongpan'으로 울린다.
+   1.3에는 둘 다 없어 예전 통로 'price'로 온다. ("오늘~공판" 소리도 앱에 들어 있어, 그 통로만 만들면 바꿀 수 있다) */
+const hasSounds = () => { const m = /OneulGongpan\/(\d+)\.(\d+)/.exec(navigator.userAgent); return !!push() && !!m && (+m[1] > 1 || +m[2] >= 4); };
+async function setSoundChannel() {
+  const p = push();
+  try {
+    await p.createChannel({ id: "gongpan", name: "즐겨찾기 시세 (공판~)", description: "즐겨찾기한 품목의 그날 시세", importance: 3, vibration: true, sound: "gongpan.mp3" });
+    for (const id of ["oneulgongpan", "price", "fcm_fallback_notification_channel"]) await p.deleteChannel({ id });
+  } catch { /* 다음에 앱을 켤 때 다시 한다 */ }
+}
+function startAlerts() {
+  const p = push();
+  if (!p) return;
+  if (hasSounds()) setSoundChannel();
+  else p.createChannel?.({ id: "price", name: "즐겨찾기 시세", description: "즐겨찾기한 품목의 그날 시세", importance: 3 })?.catch?.(() => {});
+  p.addListener("notificationActionPerformed", (e) => {  // 알림을 누르면 그 품목 화면으로
+    const d = e?.notification?.data;
+    if (d?.item) location.hash = itemHash(d.item, d.variety, d.unit);
+  });
+  syncAlerts();
+}
+
+// 휴대폰 설정의 '글자 크기' 배율 (앱에서만 1보다 크거나 작다)
+function phoneTextScale() {
+  const p = document.createElement("div");
+  p.className = "fontprobe"; p.textContent = "가";
+  document.body.append(p);
+  const h = p.getBoundingClientRect().height;
+  p.remove();
+  return h > 0 ? h / 100 : 1;
+}
+function setSize(n) {
+  n = [0, 1, 2].includes(+n) ? +n : 0;
+  // 휴대폰 설정에서 이미 키운 만큼(phone)은 빼고 계산해 두 번 커지지 않게 한다. 다 합쳐 1.5배까지만
+  // 기본은 0.8배, 휴대폰 글자를 1.3배 넘게 키운 분은 1.3배에서 시작. 단추로 1.3~1.5배까지 키운다
+  const phone = phoneTextScale(), up = Math.min(Math.max((phone - 1) / 0.3, 0), 1);
+  const low = 0.8 + (1.3 - 0.8) * up, high = 1.3 + 0.2 * up;
+  const total = [low, (low + high) / 2, high][n], root = document.documentElement;
+  root.dataset.size = n;
+  root.style.fontSize = `${total / phone * 100}%`;
+  root.style.setProperty("--u", `${16 * total}px`);
+  root.style.setProperty("--min", `${13 / phone}px`);  // 작은 글씨도 화면에서 13px 밑으로는 안 줄인다
+  root.classList.toggle("big", total > 1.04);
+  root.classList.toggle("huge", total > 1.25);
+  root.classList.toggle("max", total > 1.35);
+  $("sizeBtn").querySelector("small").textContent = n === 2 ? "원래대로" : "글씨 크게";
+  store.set("fontSize", n);
+}
+setSize(store.get("fontSize", 0));
+// 휴대폰 설정에서 글자 크기를 바꾸고 돌아왔을 때
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setSize(document.documentElement.dataset.size); });
+$("sizeBtn").addEventListener("click", () => setSize(((+document.documentElement.dataset.size || 0) + 1) % 3));
+
+/* ---------------- 말 / 글 ---------------- */
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+const dayText = (iso) => { const d = new Date(iso + "T00:00:00"); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`; };
+const shortDay = (iso) => { const d = new Date(iso + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const round100 = (v) => Math.round(v / 100) * 100;
+const hasVariety = (r, item) => r.variety && r.variety !== item;
+
+function changeInfo(cur, prev, label = "지난 경매") {
+  if (!cur || !prev) return { cls: "flat", text: `${label} 가격이 없어요`, say: "" };
+  const diff = round100(cur - prev);
+  const pct = Math.abs((cur - prev) / prev * 100).toFixed(0);
+  if (diff === 0) return { cls: "flat", text: `${label}와 같아요`, say: `${label}와 비슷해요.` };
+  const up = diff > 0;
+  return {
+    cls: up ? "up" : "down",
+    text: `${up ? "▲" : "▼"} ${label}보다 ${Math.abs(diff).toLocaleString("ko-KR")}원 ${up ? "올랐어요" : "내렸어요"}`,
+    say: `${label}보다 ${Math.abs(diff)}원, ${pct}퍼센트 ${up ? "올랐어요" : "내렸어요"}.`,
+  };
+}
+
+
+
+let koVoice = null;
+const pickVoice = () => { koVoice = synth.getVoices().find((v) => v.lang?.startsWith("ko")) || null; };
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR";
+  if (koVoice) u.voice = koVoice;
+  u.rate = 0.9; // 어르신이 알아듣기 쉽게 조금 천천히
+  synth.speak(u);
+}
+
+/* ---------------- 데이터 ---------------- */
+async function getJSON(url) {
+  // 하루 두 번 갱신되므로 휴대폰에 남은 옛 시세 대신 항상 새로 확인한다
+  const res = await fetch(url, { cache: "no-cache" });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+// PC 대시보드에서는 /api/…를, 인터넷에 올린 사이트에서는 export_static.py가 만든 JSON 파일을 읽는다
+const STATIC_DATA = true; // export_static.py가 true로 바꿔서 내보낸다
+const URLS = STATIC_DATA
+  ? { simple: "data/simple.json", item: (n) => base.files?.[n] && `data/items/${base.files[n]}`,
+      local: (n, code) => base.files?.[n] && `data/r/${code}/${base.files[n]}` }
+  : { simple: "/api/simple", item: (n, code) => `/api/item?name=${encodeURIComponent(n)}&region=${code || ""}` };
+
+// 품목 자료(전국)와 지역 상세를 따로 받아 둔다. 지역 상세는 품목 줄 순서와 같은 목록이다.
+// 인터넷 사이트: 지역별 파일 data/r/{지역}/… · PC 대시보드: /api/item?region=지역 의 줄마다 local
+async function loadBase(name) {
+  const url = URLS.item(name);
+  return url ? getJSON(url) : { name, date: null, rows: [] };
+}
+async function loadLocal(name, code) {
+  if (STATIC_DATA) {
+    const url = URLS.local(name, code);
+    return url ? getJSON(url).catch(() => null) : null;  // 그 지역에 거래가 없으면 파일이 없다
+  }
+  const d = await getJSON(URLS.item(name, code));
+  return d.rows.map((r) => r.local);
+}
+function cached(k, load) {
+  if (!itemCache.has(k)) itemCache.set(k, load().catch((e) => { itemCache.delete(k); throw e; }));
+  return itemCache.get(k);
+}
+// 품목 자료 + 고른 지역마다의 상세: 줄마다 locals = [{code, name, color, loc}] (loc은 그 지역 거래가 없으면 null)
+async function getItem(name) {
+  const codes = myRegions();
+  const [data, ...locs] = await Promise.all([
+    cached(`|${name}`, () => loadBase(name)),
+    ...codes.map((c) => cached(`${c}|${name}`, () => loadLocal(name, c))),
+  ]);
+  const rows = data.rows.map((r, i) => ({
+    ...r,
+    locals: codes.map((c, j) => ({ code: c, name: regionName(c), color: LOCAL_COLORS[j], loc: locs[j]?.[i] || null })),
+  }));
+  return { ...data, rows };
+}
+
+const norm = (s) => String(s || "").replace(/\s+/g, "");
+/* ---------------- 화면 이동 (갤럭시 뒤로가기 버튼으로 돌아갈 수 있게 주소 뒤 #로) ---------------- */
+const go = (hash) => { location.hash = hash; };
+const itemHash = (item, variety, unit) => {
+  const p = new URLSearchParams();
+  if (variety) p.set("v", variety);
+  if (unit) p.set("u", unit);
+  return `#/item/${encodeURIComponent(item)}${p.toString() ? "?" + p : ""}`;
+};
+$("backBtn").addEventListener("click", () => go("#/"));
+
+new ResizeObserver(() => document.documentElement.style.setProperty("--tb", `${document.querySelector(".topbar").offsetHeight}px`)).observe(document.querySelector(".topbar"));  // 한 장씩 보는 화면이 위쪽 줄 바로 아래에서 시작하게
+
+let renderSeq = 0;  // 화면을 옮길 때마다 1씩 늘어남: 늦게 도착한 옛 화면 자료가 새 화면을 덮지 않게
+function route() {
+  renderSeq++;
+  synth?.cancel();
+  window.scrollTo(0, 0);
+  const h = location.hash.slice(1) || "/";
+  const [path, query] = h.split("?");
+  const params = new URLSearchParams(query || "");
+  document.body.classList.toggle("sub", path !== "/");
+  document.body.classList.remove("paged");
+  if (path.startsWith("/item/")) return viewItem(decodeURIComponent(path.slice(6)), params.get("v"), params.get("u"));
+  if (path === "/fav") return viewFav();
+  if (path === "/search") return viewSearch(params.get("for") === "calc");
+  if (path === "/calc") return viewCalc(params.get("ship") ? shipPick : null);
+  if (path === "/log") return viewLog();
+  if (path === "/region") return viewRegion();
+  if (path === "/news") return viewNews();
+  if (path === "/settings") return viewSettings();
+  viewHome();
+}
+window.addEventListener("hashchange", route);
+
+/* ---------------- 첫 화면 ---------------- */
+// 첫 화면: 위에는 즐겨찾기 품목 시세를 바로 나열하고, 맨 아래에 시세 검색 버튼
+async function viewHome() {
+  $("title").textContent = "오늘공판";
+  const favs = getFavs();
+  const actions = `<div class="home-actions">
+      <button class="tile" data-go="#/search">${ICON.search}시세 검색</button>
+      <button class="tile" data-go="#/calc">${ICON.calc}얼마 받을까</button>
+    </div>`;
+  const reg = myRegions().map(regionName).join("·");
+  const render = (list) => {
+    $("view").innerHTML = `<div class="homewrap"><div class="hboard">
+        <div class="hdate">${dayText(base.date)} 경매<small>${updatedText()}${myRegions().length ? "전국·내 지역 평균" : "큰 숫자는 전국 평균"}</small></div>
+        <button class="hreg" data-go="#/region">내 지역 <b>${reg ? esc(reg) : "안 고름"}</b><small>바꾸기 ›</small></button>
+      </div>
+      ${staleNotice()}${newsLine()}
+      <div class="home-favs">${list}${aboutHtml()}</div>
+      <div class="home-bar">${actions}</div></div>`;
+  };
+  render(favs.length ? `<div class="loading">즐겨찾기 시세를 불러오는 중…</div>` : "");
+  // 시세 흐름 칸: 즐겨찾기가 있으면 내 품목 아래, 없으면(처음 온 사람) 맨 위
+  const cards = favs.length ? await favCards(favs, true) + `<div style="margin-top:12px">${moodCard()}</div>`
+    : `${moodCard()}<div class="popnote">아래 <b>시세 검색</b>으로 품목을 찾아 <b>☆ 즐겨찾기</b>를 누르면<br>여기에 내 품목 시세가 모여요.</div>`;
+  if (location.hash.slice(1) && location.hash !== "#/") return;  // 불러오는 사이 다른 화면으로 갔으면 그대로 둔다
+  $("view").querySelector(".home-favs").innerHTML = `${cards}<button class="more-btn gopen" data-go="#/log">판매 일지</button><button class="more-btn gopen" data-go="#/news">농사 소식과 지원금 찾기</button><button class="more-btn gopen" id="coachAgain">사용법 다시 보기</button>${aboutHtml()}`;
+  $("coachAgain").addEventListener("click", () => { store.set("coach", {}); window.scrollTo(0, 0); coach("home", 200); });
+  coach("home", 900);
+}
+
+/* ---------------- 설정: 품목마다 시세 알림 켜고 끄기 ---------------- */
+async function viewSettings() {
+  $("title").textContent = "설정";
+  // 즐겨찾기한 품목 + 즐겨찾기에서는 뺐지만 알림이 켜져 있는 품목
+  const favs = getFavs(), keys = favs.map(favKey);
+  const list = [...favs, ...getAlerts().filter((k) => !keys.includes(k)).map((k) => { const [item, variety, unit] = k.split("|"); return { item, variety, unit }; })];
+  const row = (f) => { const on = hasAlert(f), name = shortName(f.item, f.variety); return `<div class="swrow"><span>${esc(name)} <small>${esc(f.unit || "")}</small></span><button class="alertbtn ${on ? "on" : ""}" aria-label="${esc(name)} 시세 알림" aria-pressed="${on}" data-alert="${esc(JSON.stringify([f.item, f.variety || "", f.unit || ""]))}">${swLabel(on)}</button></div>`; };
+  $("view").innerHTML = `<div class="setcard"><h2>시세 알림</h2>${!push() ? `<p>시세 알림은 휴대폰 앱에서 받을 수 있어요. 앱이라면 플레이스토어에서 업데이트해 주세요.</p>`
+    : `<p>경매가 있는 날 오전 9시, 오후 5시쯤 알려 드려요.</p><p class="warn" id="permOff" hidden>휴대폰에서 알림이 막혀 있어요. 휴대폰 설정, 애플리케이션, 오늘공판에서 알림을 켜 주세요.</p>${
+      list.length ? list.map(row).join("") : `<p>품목을 즐겨찾기하면 여기서 알림을 켤 수 있어요.</p><button class="more-btn" data-go="#/search">시세 검색</button>`}`}</div>`;
+  const el = $("permOff");
+  try { if (el && (await push().checkPermissions()).receive === "denied") el.hidden = false; } catch { /* 확인이 안 되면 안내를 안 보일 뿐이다 */ }
+}
+
+/* ---------------- 농사 소식 (news.py가 고른 농식품부 보도자료 제목) ---------------- */
+// 즐겨찾기 가운데 이 소식과 상관있는 품목 (방울토마토 → 토마토 소식). '배'처럼 한 글자는 꼭 같을 때만
+const newsFavs = (n) => [...new Set(getFavs().map((f) => f.item))].filter((item) =>
+  (n.crops || []).some((c) => c.length > 1 ? norm(item).includes(c) : item === c));
+const newsDay = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8)}`;
+// 소식 화면을 열면 그때 있던 소식은 읽은 것으로 친다 (휴대폰 안에만 저장)
+const unreadNews = () => { const read = store.get("newsRead", []); return (base.news || []).filter((n) => !read.includes(n.url)); };
+// 첫 화면 한 줄: 아직 안 읽은 병해충 소식이 있을 때만 (내 품목 것 먼저). 나머지는 첫 화면 끝의 '농사 소식' 단추로 본다
+function newsLine() {
+  const pests = unreadNews().filter((n) => n.pest), n = pests.find((x) => newsFavs(x).length) || pests[0];
+  if (!n) return "";
+  const mine = newsFavs(n);
+  const head = `<em>병해충 소식</em>${mine.length ? ` ${esc(mine.slice(0, 2).join("·"))}` : ""}`;
+  return `<button class="nline pest" data-go="#/news"><span><b>${head} <small>${newsDay(n.date)}</small></b><span class="nt">${esc(n.title)}</span></span><i aria-hidden="true">›</i></button>`;
+}
+function viewNews() {
+  $("title").textContent = "농사 소식";
+  const list = base.news || [], week = Date.parse(base.date) - 7 * 864e5;
+  const fresh = new Set(unreadNews().filter((n) => Date.parse(n.date) >= week).map((n) => n.url));  // 일주일 안에 나왔고 아직 안 본 것
+  if (list.length) store.set("newsRead", list.map((n) => n.url));
+  const kindOf = (n) => n.pest ? "pest" : n.kind || "aid";
+  const card = (n) => {
+    const mine = newsFavs(n);
+    const tags = `${mine.length ? `<em class="mine">내 품목 ${esc(mine.slice(0, 2).join("·"))}</em>` : ""}${fresh.has(n.url) ? `<em>새 소식</em>` : ""}`;
+    return `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener">${tags ? `<span class="ntags">${tags}</span>` : ""}<b>${esc(n.title)}</b><small>${+n.date.slice(5, 7)}월 ${+n.date.slice(8)}일<i>자세히 보기 ›</i></small></a>`;
+  };
+  // 내 품목 소식을 먼저 (나머지 순서는 그대로)
+  const of = (kind) => list.filter((n) => kindOf(n) === kind).sort((x, y) => !!newsFavs(y).length - !!newsFavs(x).length);
+  const cards = (kind, none) => { const l = of(kind); return l.length ? l.map(card).join("") : `<div class="nitem"><b>${none}</b></div>`; };
+  const act = (href, big, small) => `<a class="nact" href="${href}"${href.startsWith("tel:") ? "" : ` target="_blank" rel="noopener"`}><span><b>${big}</b><small>${small}</small></span><i aria-hidden="true">›</i></a>`;
+  const pages = [
+    ["병해충", "병해충 소식", cards("pest", "요즘 새로 나온 병해충 소식이 없어요.")
+      + act("https://ncpms.rda.go.kr/npms/NewIndcUserListR.np", "이번 달 조심할 병해충", "농촌진흥청 예보 보기")],
+    ["지원금", "지원금과 제도", act("https://www.nongupez.go.kr/", "내가 받을 지원금 찾기", "농식품부 농업e지") + cards("aid", "요즘 새로 나온 지원 소식이 없어요.")],
+    ["가격", "가격과 생산량", cards("price", "요즘 새로 나온 가격 소식이 없어요.")],
+    ["상담", "물어보기와 날씨", act("tel:1544-8572", "농사 상담 전화", "1544-8572 농촌진흥청<br>평일 9시~18시")
+      + act("tel:1899-0072", "지원금 신청 문의", "1899-0072 농업e지<br>평일 9시~18시") + act("https://www.weather.go.kr/w/index.do", "우리 동네 날씨", "기상청 날씨누리")],
+  ];
+  $("view").innerHTML = `<div class="pagewrap"><div class="pinfo">농림축산식품부 발표에서 골랐어요</div>
+    <nav class="ptabs" aria-label="소식 종류">${pages.map(([tab]) => `<button type="button">${tab}</button>`).join("")}</nav>
+    <div class="pstage"><div class="pager" tabindex="-1">${pages.map(([, title, body]) => `<section class="page news"><h3>${title}</h3>${body}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint off"></div></div></div>`;
+  document.body.classList.add("paged");
+  startPager();
+}
+
+// '요즘 시세 흐름': 거래 많은 품목들이 지난 4주 평균보다 올랐는지 (예측 없이 지금 상태만)
+// 종류 이름에 품목이 들어 있으면 종류만(청상추), 아니면 품목을 앞에 붙인다(사과 미얀마): '미얀마'만으로는 무엇인지 모른다
+const plainVariety = (item, variety) => {
+  const v = String(variety || "").replace(/\(일반\)/g, "").trim();
+  return v === item ? "" : v;
+};
+const shortName = (item, variety) => {
+  const v = plainVariety(item, variety);
+  return !v ? item : norm(v).includes(norm(item)) ? v : `${item} ${v}`;
+};
+function moodCard() {
+  const t = base.trend;
+  if (!t || t.n < 20) return "";
+  const upShare = t.up / t.n, downShare = t.down / t.n;
+  const [cls, word] = upShare >= 0.55 ? ["up", "▲ 오르는 품목이 많아요"]
+    : downShare >= 0.55 ? ["down", "▼ 내리는 품목이 많아요"] : ["flat", "오른 품목·내린 품목이 엇갈려요"];
+  const chip = (e) => `<button class="mchip ${e.pct > 0 ? "up" : "down"}" data-go="${esc(itemHash(e.item, e.variety, e.unit))}">
+      <span>${esc(shortName(e.item, e.variety))}</span><b>${e.pct > 0 ? "▲" : "▼"}${Math.abs(Math.round(e.pct))}%</b></button>`;
+  const line = (label, list) => list.length ? `<div><span>${label}</span>${list.map(chip).join("")}</div>` : "";
+  return `<div class="mood">
+      <div class="mhead">요즘 시세 흐름</div>
+      <div class="mword ${cls}">${word}</div>
+      <div class="msub">지난 4주 평균보다 오른 품목 ${t.up}개, 내린 품목 ${t.down}개</div>
+      <div class="mcols">${line("많이 오른 품목", t.top_up)}${line("많이 내린 품목", t.top_down)}</div>
+    </div>`;
+}
+
+// 최근 두 달 가격 중 오늘이 어디쯤인지: 위쪽 20%면 '높은 편', 아래쪽 20%면 '낮은 편' (예측이 아니라 지금 위치)
+function rangeTag(r) {
+  const vals = (r.trend || []).map((p) => p.avg).filter((v) => v > 0);
+  if (vals.length < 10 || !r.avg) return "";
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi <= lo) return "";
+  const pos = (r.avg - lo) / (hi - lo);
+  return pos >= 0.8 ? `<div class="rtag hi">두 달 중 높은 편</div>` : pos <= 0.2 ? `<div class="rtag lo">두 달 중 낮은 편</div>` : "";
+}
+
+// "오후 6시에 받은 숫자 · " 처럼 언제 받은 시세인지 (경매일과 다른 날에 받았으면 날짜도)
+function updatedText() {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(base.updated || "");
+  if (!m) return "";
+  const h = +m[4], ampm = h < 12 ? "오전" : "오후", hh = h % 12 || 12;
+  const day = `${m[1]}-${m[2]}-${m[3]}` === base.date ? "" : `${+m[2]}/${+m[3]} `;
+  return `${day}${ampm} ${hh}시${+m[5] ? ` ${+m[5]}분` : ""}에 받은 시세 · `;
+}
+
+// 새 시세가 없는 날 고장으로 오해하지 않게 알려 준다: 일요일은 쉬는 날 안내, 평일이 비면 휴장·지연 안내
+function staleNotice() {
+  const last = new Date(base.date + "T00:00:00");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let missed = 0;
+  for (let d = new Date(last.getTime() + 86400000); d < today; d = new Date(d.getTime() + 86400000)) {
+    if (d.getDay() !== 0) missed++;
+  }
+  if (!missed) {
+    return today.getDay() === 0 && last < today
+      ? `<div class="stale"><b>오늘은 일요일이라 경매가 없어요.</b><br>${dayText(base.date)} 시세를 보여 드려요.</div>` : "";
+  }
+  return `<div class="stale"><b>새로 들어온 경매 시세가 없어요.</b><br>${dayText(base.date)} 시세를 보여 드려요.<br>
+    명절 같은 휴장일이거나, 자료를 주는 곳(공공데이터포털)이 늦어지는 중이에요. 들어오는 대로 저절로 바뀌어요.</div>`;
+}
+
+// 출처·비제휴 안내와 개인정보처리방침 (스토어 등록 필수)
+const aboutHtml = () => `<div class="about">자료: 한국농수산식품유통공사(aT) 전국 공영도매시장 경매 정보 (공공데이터포털)<br>
+  이 앱은 해당 기관과 관계없는 개인이 만든 앱이며, 실제 거래 가격과 차이가 있을 수 있어요.<br>
+  ${STATIC_DATA ? `<a href="privacy.html">개인정보처리방침</a>` : ""}</div>`;
+
+/* ---------------- 처음 한 번: "여기를 누르세요" 동그라미 ---------------- */
+const COACH = {
+  home: [
+    { at: "#sizeBtn", big: "글씨가 작으면 누르세요", small: "누를 때마다 커져요" },
+    { at: '.home-bar [data-go="#/search"]', big: "여기서 품목을 찾으세요", small: "풋고추, 딸기처럼 쓰면 돼요" },
+    { at: '.home-bar [data-go="#/calc"]', big: "팔면 얼마 받을지 계산해요", small: "판매 일지에 적어 둘 수도 있어요" },
+  ],
+  // 얼마 받을까: 처음 열 때(calc), 처음 금액이 나왔을 때(save), 낙찰 내역에서 처음 넘어왔을 때(ship)
+  calc: [
+    { at: "#cPrice", scroll: true, keep: () => true, big: "한 상자 가격을 넣으세요", small: "상자 수도 넣으면 받을 돈이 바로 나와요" },
+    { at: ".cfee summary", scroll: true, keep: () => true, big: "빼는 돈도 넣으세요", small: "상자값, 운임, 수수료를 한 번 넣어 두면 다음에도 그대로예요" },
+  ],
+  // 낙찰 내역을 처음 펼쳤을 때: 내 출하를 찾아 계산으로 넘기는 길
+  lots: [
+    { at: ".corp[aria-expanded='true'] .pane.on .lfind", scroll: true, keep: () => true, big: "내 출하번호로 찾으세요", small: "번호를 쓰면 내가 낸 것만 남아요" },
+    { at: ".corp[aria-expanded='true'] .pane.on .pane.on .smine", scroll: true, big: "내 것이면 여기를 누르세요", small: "상자 수와 낙찰가가 그대로 넘어가 받을 돈이 나와요" },
+  ],
+  // 안내 중에 동그라미를 눌러도 남의 출하가 내 일지에 적히지 않게 keep으로 둔다
+  save: [{ at: "#cLog:not(:disabled)", scroll: true, keep: () => true, big: "누르면 판매 일지에 적혀요", small: "이번 달과 한 해 동안 받은 돈을 더해 드려요" }],
+  item: [
+    { at: "#favBtn", big: () => $("favBtn").classList.contains("on") ? "즐겨찾기 됐어요" : "즐겨찾기 하세요", small: "앱을 열면 첫 화면에 바로 나와요", keep: () => $("favBtn").classList.contains("on") },
+    { at: ".ptabs button:nth-child(2)", big: "누르면 그래프가 나와요", small: "화면을 옆으로 밀어도 돼요" },
+  ],
+};
+COACH.ship = [COACH.calc[1], COACH.save[0]];
+const coachSeen = (key) => !!store.get("coach", {})[key];
+// 화면이 뜨고 wait 뒤에 시작한다. 그사이 다른 화면으로 갔거나 옆 장으로 넘겼으면 다음에 보여 준다
+function coach(key, wait) {
+  if (coachSeen(key)) return;
+  const seq = renderSeq, steps = COACH[key];
+  const begin = () => {
+    if (seq !== renderSeq || document.querySelector(".coach")) return;
+    if ($("intro") && !$("intro").hidden) return void setTimeout(begin, 500);  // 로고 화면은 끝나면 지워진다
+    if (key !== "lots" && ($("view").querySelector(".pager")?.scrollLeft || 0) > 5) return;
+    if (document.activeElement?.matches("input, select") || !document.querySelector(steps[0].at)) return;  // 숫자를 넣는 중에는 끼어들지 않는다
+    store.set("coach", { ...store.get("coach", {}), [key]: 1 });
+    const el = document.createElement("div");
+    el.className = "coach";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "사용법");
+    document.body.append(el);
+    let i = 0, hole = null;
+    const close = () => { el.remove(); if (key === "item") $("view").querySelector(".pager")?.classList.add("peek"); removeEventListener("hashchange", close); removeEventListener("resize", draw); };
+    const draw = () => {
+      const st = steps[i], t = document.querySelector(st.at);
+      if (!t) return close();
+      if (!st.scroll) t.closest(".page")?.scrollTo(0, t.offsetTop - t.closest(".page").clientHeight * .3);
+      if (st.scroll) { t.style.scrollMarginTop = `${innerHeight * .28}px`; t.scrollIntoView({ block: "start", behavior: "instant" }); }  // 설명 칸이 아래에 들어가게 위쪽에 둔다
+      const r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      hole = r;
+      el.innerHTML = `<svg aria-hidden="true"></svg><div class="cbox"><b>${typeof st.big === "function" ? st.big() : st.big}</b><p>${st.small}</p><button type="button">${i < steps.length - 1 ? "다음" : "알겠어요"}</button></div>`;
+      // 손으로 그린 듯한 동그라미: 한 바퀴 조금 더 돌며 살짝 벌어진다
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const rx = Math.min(r.width / 2 * 1.12 + 10, cx * 1.06 - 2, (W - cx) * 1.06 - 2), ry = r.height / 2 * 1.2 + 9;
+      let ring = "";
+      for (let a = -115; a <= 275; a += 6) {
+        const k = .97 + .07 * (a + 115) / 390, q = a * Math.PI / 180;
+        ring += `${ring ? "L" : "M"}${(cx + rx * k * Math.cos(q)).toFixed(1)} ${(cy + ry * k * Math.sin(q)).toFixed(1)}`;
+      }
+      const box = el.querySelector(".cbox"), h = box.offsetHeight, under = H - (cy + ry), down = under > h + 80 || under > cy - ry, dir = down ? 1 : -1;
+      const room = down ? H - (cy + ry) : cy - ry, len = Math.max(34, Math.min(96, room - h - 44));
+      const ey = cy + dir * (ry + 12), sy = ey + dir * len;
+      box.style.top = `${down ? sy + 18 : sy - h - 18}px`;
+      const sx = Math.abs(cx - W / 2) < 40 ? W / 2 + 46 : W / 2;
+      el.querySelector("svg").innerHTML = `<defs><mask id="coachHole"><rect width="100%" height="100%" fill="#fff"/><rect x="${r.left - 3}" y="${r.top - 3}" width="${r.width + 6}" height="${r.height + 6}" rx="14" fill="#000"/></mask></defs>
+        <rect width="100%" height="100%" mask="url(#coachHole)" style="fill:var(--veil)"/>
+        <path class="ink" pathLength="1" d="${ring}"/>
+        <path class="ink a2" pathLength="1" d="M${sx} ${sy}Q${cx} ${sy - dir * len * .2} ${cx} ${ey}"/>
+        <path class="ink a3" pathLength="1" d="M${cx - 13} ${ey + dir * 15}L${cx} ${ey}L${cx + 13} ${ey + dir * 15}"/>`;
+      el.querySelector("button").focus({ preventScroll: true });
+    };
+    const next = () => { if (++i < steps.length) return draw(); close(); if (key === "calc") window.scrollTo(0, 0); };
+    el.addEventListener("click", (e) => {
+      const st = steps[i], inHole = hole && e.clientX > hole.left && e.clientX < hole.right && e.clientY > hole.top && e.clientY < hole.bottom;
+      // 동그라미 친 단추를 바로 누르면 그 단추가 눌린다 (이미 된 즐겨찾기는 풀리지 않게 그대로 둔다)
+      if (inHole && !st.keep?.()) { document.querySelector(st.at)?.click(); return void setTimeout(next, 350); }
+      if (inHole || e.target.closest("button")) next();
+    });
+    addEventListener("hashchange", close);
+    addEventListener("resize", draw);
+    draw();
+  };
+  setTimeout(begin, wait);
+}
+
+/* ---------------- 내 지역 고르기 ---------------- */
+// 여러 곳을 눌러 고른 뒤(다시 누르면 빠짐) '다 골랐어요'로 저장한다. 고르는 중인 목록은 regionDraft.
+let regionDraft = [];
+function viewRegion() {
+  $("title").textContent = "내 지역 고르기";
+  const first = getRegionCodes() == null;
+  regionDraft = myRegions();
+  $("view").innerHTML = `
+    <div class="item-head"><div class="meta">${first ? "처음 오셨네요! " : ""}보고 싶은 도매시장 지역을 <b>최대 ${MAX_REGIONS}곳</b>까지 눌러 고르세요.<br>전국 평균과 함께 <b>지역별 시세</b>, 법인·공판장별 가격을 보여드려요.</div></div>
+    <div id="regPick"></div>
+    <button class="more-btn" data-rnone style="margin-top:10px">고르지 않기 (전국 평균만 보기)</button>
+    <div class="about">나중에 첫 화면의 <b>내 지역</b> 단추로 언제든 바꿀 수 있어요.</div>`;
+  drawRegionPick();
+}
+function drawRegionPick() {
+  const n = regionDraft.length;
+  $("regPick").innerHTML = `
+    <div class="reggrid" style="margin-top:14px">${(base.regions || []).map((r) => {
+      const i = regionDraft.indexOf(r.code);
+      return `<button class="rowbtn ${i >= 0 ? "on" : ""}" data-rtoggle="${esc(r.code)}" aria-pressed="${i >= 0}">${i >= 0 ? `<i class="rdot" style="background:${LOCAL_COLORS[i]}"></i>` : ""}${esc(r.name)}</button>`;
+    }).join("")}
+    </div>
+    <button class="more-btn regsave" data-rsave ${n ? "" : "disabled"} style="margin-top:14px">${n ? `${regionDraft.map(regionName).join("·")}로 정하기` : "지역을 눌러 골라 주세요"}</button>`;
+}
+
+/* ---------------- 품목 화면 ---------------- */
+// 전국 평균선(초록)과 지역 평균선(주황)을 같은 눈금에 함께 그린다
+const charts = new Map();  // 그려 둔 그래프의 날짜별 값 (손가락으로 짚었을 때 쓴다)
+let chartSeq = 0;
+function chart(trend, locals) {
+  const pts = trend.filter((p) => p.avg);
+  const lines = (locals || []).map((x) => ({ ...x, pts: (x.loc?.trend || []).filter((p) => p.avg) })).filter((x) => x.pts.length >= 2);
+  const lpts = lines.flatMap((x) => x.pts);
+  if (pts.length < 2) return `<div class="chart-note">그래프를 그릴 만큼 거래 기록이 없어요.</div>`;
+  const W = 340, H = 220, P = { l: 4, r: 12, t: 16, b: 30 };
+  const fs = 15;
+  const dates = [...new Set([...pts, ...lpts].map((p) => p.date))].sort();
+  const all = [...pts, ...lpts].map((p) => p.avg);
+  // 눈금은 5만·10만처럼 딱 떨어지는 값으로
+  const raw = (Math.max(...all) - Math.min(...all) || all[0] * 0.1) / 3, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw);
+  const min = Math.floor(Math.min(...all) / step) * step, max = Math.max(Math.ceil(Math.max(...all) / step) * step, min + step);
+  const ticks = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step);
+  const tickText = (v) => v >= 10000 ? `${+(v / 10000).toFixed(2)}만` : won(v);
+  const t0 = Date.parse(dates[0]), t1 = Date.parse(dates.at(-1)), span = t1 - t0 || 1;
+  const x = (date) => P.l + ((Date.parse(date) - t0) / span) * (W - P.l - P.r);
+  const y = (v) => P.t + (1 - (v - min) / (max - min)) * (H - P.t - P.b);
+  // 부드러운 선. 실제 값보다 더 튀어나오지 않게 기울기를 눌러 준다 (단조 3차 보간)
+  const curve = (q) => {
+    const n = q.length, f = (v) => v.toFixed(1);
+    if (n < 3) return q.map((a, i) => `${i ? "L" : "M"}${f(a[0])},${f(a[1])}`).join("") + (n === 1 ? "h0.1" : "");
+    const d = q.slice(1).map((b, i) => (b[1] - q[i][1]) / (b[0] - q[i][0] || 1));
+    const m = q.map((_, i) => !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+    return q.slice(1).reduce((t, b, i) => {
+      const a = q[i], h = (b[0] - a[0]) / 3;
+      return `${t}C${f(a[0] + h)},${f(a[1] + m[i] * h)} ${f(b[0] - h)},${f(b[1] - m[i + 1] * h)} ${f(b[0])},${f(b[1])}`;
+    }, `M${f(q[0][0])},${f(q[0][1])}`);
+  };
+  // 0번 = 전국, 1번부터 = 고른 지역. 위의 이름을 누르면 그 선만 진하게 보이고 설명도 그 선 것으로 바뀐다
+  const series = [{ name: "전국", color: "var(--s0)", pts }, ...lines];
+  const stat = series.map((l) => {
+    const v = l.pts.map((p) => p.avg), hi = l.pts[v.indexOf(Math.max(...v))], lo = l.pts[v.indexOf(Math.min(...v))];
+    return { hi, lo, ch: changeInfo(l.pts.at(-1).avg, l.pts[0].avg, shortDay(l.pts[0].date)) };
+  });
+  const id = `ch${++chartSeq}`, floor = H - P.b;
+  charts.set(id, { series: series.map((l) => ({ name: l.name, color: l.color, by: new Map(l.pts.map((p) => [p.date, p.avg])) })), dates, x, y, W });
+  const dot = (p, rr, fill) => `<circle cx="${x(p.date).toFixed(1)}" cy="${y(p.avg).toFixed(1)}" r="${rr}" fill="${fill}" stroke="var(--card)" stroke-width="2"/>`;
+  const group = (l, k) => {
+    const q = l.pts.map((p) => [x(p.date), y(p.avg)]), end = l.pts.at(-1);
+    return `<g class="ser ${k ? "" : "on"}" data-ser="${k}"><g class="draw">
+      ${k ? "" : `<path d="${curve(q)}L${q.at(-1)[0].toFixed(1)},${floor}L${q[0][0].toFixed(1)},${floor}Z" fill="url(#${id}g)"/>`}
+      <path class="ln" d="${curve(q)}" fill="none" stroke="${l.color}" stroke-width="${k ? 2 : 3}" stroke-linejoin="round" stroke-linecap="round"/>
+      <g class="hl">${dot(stat[k].hi, 5, "var(--up)")}${dot(stat[k].lo, 5, "var(--down)")}</g></g>
+      ${k ? "" : `<circle class="halo" cx="${x(end.date).toFixed(1)}" cy="${y(end.avg).toFixed(1)}" r="6" fill="${l.color}"/>`}
+      <g class="enddot">${dot(end, k ? 5 : 6.5, l.color)}</g></g>`;
+  };
+  const key = (l, k) => `<i style="background:${l.color}"></i>${k ? esc(l.name) : "전국 평균"}`;
+  const cap = (label, p, c) => `<div><span><i class="rdot" style="background:var(--${c})"></i>${label}</span><b>${won(p.avg)}원</b><span>${shortDay(p.date)}</span></div>`;
+  const mid = new Date((t0 + t1) / 2).toISOString().slice(0, 10), mx = x(mid).toFixed(1);
+  return `<div class="chartbox">
+    <div class="legend">${series.map((l, k) => lines.length ? `<button type="button" data-leg="${k}" aria-pressed="false">${key(l, k)}</button>` : `<span>${key(l, k)}</span>`).join("")}</div>
+    ${series.map((l, k) => `<div class="hilo ser-t ${k ? "" : "on"}" data-ser="${k}">${cap("가장 비쌀 때", stat[k].hi, "up")}${cap("가장 쌀 때", stat[k].lo, "down")}</div>`).join("")}
+    <div class="plot" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="최근 두 달 가격 그래프. 좌우 화살표로 날짜별 가격을 볼 수 있어요">
+      <defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s0)" stop-opacity=".28"/><stop offset="1" stop-color="var(--s0)" stop-opacity="0"/></linearGradient></defs>
+      ${ticks.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`).join("")}
+      <line x1="${mx}" x2="${mx}" y1="${P.t}" y2="${floor}" stroke="var(--line)" stroke-width="1"/>
+      ${series.map(group).reverse().join("")}
+      ${ticks.slice(1).map((v) => `<text x="${P.l}" y="${(y(v) - 4).toFixed(1)}" font-size="13" fill="var(--ink2)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${tickText(v)}</text>`).join("")}
+      <g class="cross"><line y1="${P.t}" y2="${floor}" stroke="var(--ink)" stroke-width="1.5"/><g class="cdots"></g></g>
+      <text x="${P.l}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)">${shortDay(dates[0])}</text>
+      <text x="${mx}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="middle">${shortDay(mid)}</text>
+      <text x="${W - 2}" y="${H - 6}" font-size="${fs}" fill="var(--ink2)" text-anchor="end">${shortDay(dates.at(-1))}</text>
+    </svg><div class="ptip" role="status"></div></div>
+    ${series.map((l, k) => `<div class="chart-sum ser-t ${k ? "" : "on"}" data-ser="${k}" style="color:var(--${stat[k].ch.cls === "flat" ? "ink2" : stat[k].ch.cls})">${esc(l.name)} ${stat[k].ch.text}</div>`).join("")}</div>`;
+}
+
+// 화면에 들어온 그래프부터 왼쪽에서 오른쪽으로 그린다 (움직임 줄이기 설정이면 CSS가 그냥 다 보여 준다)
+function startCharts() {
+  const plots = [...document.querySelectorAll(".plot")], alive = new Set(plots.map((p) => p.dataset.chart));
+  for (const k of charts.keys()) if (!alive.has(k)) charts.delete(k);
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((list) => list.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.replace("wait", "go");
+    io.unobserve(e.target);
+  }), { threshold: 0.35 });
+  plots.forEach((p) => { p.classList.add("wait"); io.observe(p); });
+}
+
+// 그래프를 짚은 자리에서 가장 가까운 날의 가격을 모두 보여 준다
+function pointAt(plot, i) {
+  const c = charts.get(plot.dataset.chart);
+  if (!c) return;
+  i = Math.max(0, Math.min(c.dates.length - 1, i));
+  plot.dataset.i = i;
+  const date = c.dates[i], cx = c.x(date), cross = plot.querySelector(".cross"), tip = plot.querySelector(".ptip");
+  const hits = c.series.map((l) => ({ ...l, v: l.by.get(date) })).filter((l) => l.v);
+  cross.classList.add("show");
+  cross.firstElementChild.setAttribute("x1", cx); cross.firstElementChild.setAttribute("x2", cx);
+  cross.querySelector(".cdots").innerHTML = hits.map((l) => `<circle cx="${cx}" cy="${c.y(l.v)}" r="5" fill="${l.color}" stroke="var(--card)" stroke-width="2"/>`).join("");
+  tip.innerHTML = `<strong>${dayText(date)}</strong>${hits.map((l) => `<div><i style="background:${l.color}"></i>${esc(l.name)}<b>${won(l.v)}원</b></div>`).join("")}`;
+  const right = cx < c.W / 2;  // 손가락에 가리지 않게 반대쪽에
+  tip.style.left = right ? "auto" : "0"; tip.style.right = right ? "0" : "auto";
+  tip.classList.add("show");
+}
+const hidePoint = (plot) => plot?.querySelectorAll(".show").forEach((x) => x.classList.remove("show"));
+const pointMove = (e) => {
+  const svg = e.target.closest?.(".plot svg");
+  if (!svg) return;
+  const plot = svg.parentElement, c = charts.get(plot.dataset.chart), box = svg.getBoundingClientRect();
+  if (!c) return;
+  const px = (e.clientX - box.left) / box.width * c.W;
+  let best = 0;
+  c.dates.forEach((d, i) => { if (Math.abs(c.x(d) - px) < Math.abs(c.x(c.dates[best]) - px)) best = i; });
+  pointAt(plot, best);
+};
+document.addEventListener("pointerdown", (e) => {
+  document.querySelectorAll(".plot").forEach((p) => { if (!p.contains(e.target)) hidePoint(p); });
+  pointMove(e);
+});
+document.addEventListener("pointermove", pointMove);
+document.addEventListener("pointerout", (e) => { if (e.pointerType === "mouse" && e.target.closest?.(".plot") && !e.relatedTarget?.closest?.(".plot")) hidePoint(e.target.closest(".plot")); });
+document.addEventListener("pointercancel", (e) => hidePoint(e.target.closest?.(".plot")));  // 그래프 위에서 화면을 넘기면 닫는다
+document.addEventListener("focusout", (e) => hidePoint(e.target.closest?.(".plot")));
+document.addEventListener("keydown", (e) => {
+  const plot = e.target.closest?.(".plot"), d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!plot || !d) return;
+  e.preventDefault();
+  pointAt(plot, plot.dataset.i == null ? charts.get(plot.dataset.chart).dates.length - 1 : +plot.dataset.i + d);
+});
+
+// 작년·재작년 이맘때 평균 (자료가 없는 해는 뺀다)
+const PAST = [["y1", "작년"], ["y2", "재작년"]];
+const pastOf = (x) => PAST.filter(([k]) => x.past?.[k]).map(([k, label]) => [label, `${won(round100(x.past[k]))}원`]);
+// 작년과 견준 말 (그래프 장 아래). 지난 기록만 말하고 앞으로의 값은 짐작하지 않는다.
+function pastNote(r) {
+  const { y1, after } = r.past || {};
+  if (!y1) return "";
+  const pct = (a, b) => Math.round((a - b) / b * 100);
+  const p = pct(r.avg, y1), q = after ? pct(after, y1) : null;
+  return `<div class="pnote"><div>지금이 작년 이맘때${Math.abs(p) < 3 ? "와 비슷해요" : `보다 <b class="${p > 0 ? "up" : "down"}">${Math.abs(p)}% ${p > 0 ? "비싸요" : "싸요"}</b>`}</div>${
+    q == null ? "" : `<div>작년에는 그 뒤 한 달 동안 ${Math.abs(q) < 3 ? "큰 변화가 없었어요" : `<b class="${q > 0 ? "up" : "down"}">${Math.abs(q)}% ${q > 0 ? "올랐어요" : "내렸어요"}</b>`}</div>`}
+    <small>작년 가격은 이맘때 앞뒤 일주일쯤의 평균이에요.</small></div>`;
+}
+
+// 그래프 위의 이름을 누르면 그 선만 진하게, 다시 누르면 모두 보이게
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-leg]");
+  if (!btn) return;
+  const box = btn.closest(".chartbox"), pick = btn.getAttribute("aria-pressed") === "true" ? null : btn.dataset.leg;
+  box.classList.toggle("focus", pick != null);
+  box.querySelectorAll("[data-leg]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.leg === pick)));
+  box.querySelectorAll("[data-ser]").forEach((x) => x.classList.toggle("on", x.dataset.ser === (pick ?? "0")));
+});
+
+// 지역 상세: 지역 평균 + 법인·공판장별 가격 + 그 안의 등급별 가격
+// 등급은 특·상·중·기타 네 가지로만 보여준다 (하·무등급·등외·5등·등급 안 적음 → 기타)
+const GRADE_ORDER = ["특", "상", "중", "기타"];
+const gradeRank = (g) => { const i = GRADE_ORDER.indexOf(g); return i < 0 ? 99 : i; };
+const gradeName = (g) => (["특", "상", "중"].includes(g) ? g : "기타");
+// 같은 칸으로 묶인 등급은 상자 수로 가중 평균한다
+function mergeGrades(list) {
+  const m = new Map();
+  for (const g of list) {
+    const k = gradeName(g.grade), x = m.get(k) || { grade: k, amt: 0, boxes: 0 };
+    x.amt += (g.avg || 0) * (g.boxes || 0); x.boxes += g.boxes || 0;
+    m.set(k, x);
+  }
+  return [...m.values()].filter((x) => x.boxes).map((x) => ({ grade: x.grade, boxes: x.boxes, avg: x.amt / x.boxes }))
+    .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade));
+}
+const boxes = (n) => `${Math.round(n || 0).toLocaleString("ko-KR")}상자`;
+// 1kg씩 기록하는 시장(conv = 상자 무게)은 무게를 상자 수로 바꾼다: 200kg → 10kg 20상자, 5kg → 0.5상자
+const amount = (n, conv) => {
+  const b = (n || 0) / (conv || 1);
+  return conv && b < 100 ? `${+b.toFixed(1)}상자` : boxes(b);
+};
+const share = (n, total) => total ? `${Math.round((n || 0) / total * 100)}%` : "";
+
+// 전국 등급별 평균가 (특·상·중·하). 등급은 다음 날 정산 자료에만 있어서 날짜가 다르면 알려 준다.
+function gradeSection(g, latest) {
+  if (!g || !g.list?.length) return null;
+  const list = mergeGrades(g.list);
+  const total = list.reduce((s, x) => s + (x.boxes || 0), 0);
+  const when = g.date !== latest ? `${dayText(g.date)} 경매 (등급은 다음 날 나와요)` : `${dayText(g.date)} 경매`;
+  return sheet("등급", "등급별 가격", `
+      <div class="gnote" style="border-top:0;margin-top:0;padding-top:0">전국 · ${when}</div>
+      ${list.map((x) => `<div class="g"><span class="gb">${esc(gradeName(x.grade))}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
+      <div class="gnote">전체 ${boxes(total)} 거래 · 등급 옆 숫자는 거래 물량과 비율이에요</div>`);
+}
+
+// 크기·규격별 평균가 (사과 35내·40내, 배추 3포기 등): 같은 상자라도 크기에 따라 값이 다르다
+// "30내(5단위)"와 "30내"처럼 괄호 설명만 다른 규격은 하나로 합치고, 숫자(크기) 순으로 늘어놓는다
+function mergeSizes(list) {
+  const m = new Map();
+  for (const s of list) {
+    const k = String(s.size).replace(/\s*\(.*?\)\s*/g, "").trim() || s.size;
+    const x = m.get(k) || { size: k, amt: 0, boxes: 0 };
+    x.amt += (s.avg || 0) * (s.boxes || 0); x.boxes += s.boxes || 0;
+    m.set(k, x);
+  }
+  const num = (s) => { const n = parseFloat(String(s).match(/\d+(\.\d+)?/)?.[0]); return Number.isNaN(n) ? Infinity : n; };
+  return [...m.values()].filter((x) => x.boxes).map((x) => ({ size: x.size, boxes: x.boxes, avg: x.amt / x.boxes }))
+    .sort((a, b) => num(a.size) - num(b.size) || b.avg - a.avg);
+}
+function sizeSection(sz) {
+  if (!sz || !sz.list?.length) return null;
+  const list = mergeSizes(sz.list);
+  return sheet("크기", "크기별 가격", `
+      <div class="gnote" style="border-top:0;margin-top:0;padding-top:0">전국 · ${dayText(sz.date)} 정산 기준 · 크기 순</div>
+      ${list.map((x) => `<div class="g" style="grid-template-columns:minmax(5rem,auto) 1fr auto"><span class="gb" style="width:auto;padding:0 10px">${esc(x.size)}</span><span class="gq">${boxes(x.boxes)} · ${share(x.boxes, sz.total)}</span><b>${won(x.avg)}원</b></div>`).join("")}
+      <div class="gnote">‘35내’는 한 상자에 35개 안팎이 들어 있다는 뜻이에요. 숫자가 작을수록 알이 커요.</div>`);
+}
+
+// 법인·공판장 카드를 눌렀을 때 펼쳐지는 상세: 가격 범위, 지난 경매 대비, 최근 경매 기록
+function corpDetail(c) {
+  const ch = changeInfo(c.avg, c.prev_avg);
+  const hist = c.history || [];
+  let longest = 0;  // 숫자가 길면 한 줄에 안 들어가므로 두 줄로 보여 준다
+  const rowsHtml = hist.map((h, i) => {
+    const before = hist[i + 1];
+    const d = before ? round100(h.avg - before.avg) : 0;
+    const mark = !before || d === 0 ? `<span class="hd flat">-</span>`
+      : d > 0 ? `<span class="hd up">▲${won(d)}</span>` : `<span class="hd down">▼${won(-d)}</span>`;
+    longest = Math.max(longest, `${amount(h.boxes, c.conv)}${won(h.avg)}원${d ? `▲${won(Math.abs(d))}` : "-"}`.length);
+    return `<div class="h"><span>${shortDay(h.date)}</span><span class="gq">${amount(h.boxes, c.conv)}</span><b>${won(h.avg)}원</b>${mark}</div>`;
+  }).join("");
+  return `
+    <div class="dline"><span>싼 것 ~ 비싼 것</span><b>${won(c.low)} ~ ${won(c.high)}원</b></div>
+    <div class="dline"><span>거래 물량</span><b>${amount(c.boxes, c.conv)}</b></div>
+    <div class="chg ${ch.cls}" style="font-size:1.15rem;margin:6px 0 4px">${ch.text}</div>
+    ${hist.length > 1 ? `<div class="hdead">최근 경매 기록</div><div class="hlist ${longest > (document.documentElement.clientWidth >= 380 ? 22 : document.documentElement.clientWidth >= 350 ? 19 : 0) ? "lines2" : ""}">${rowsHtml}</div>` : `<div class="gnote">최근 한 달 동안 다른 경매 기록이 없어요.</div>`}`;
+}
+
+// 낙찰 내역: 날짜를 고르면 그날 출하(같은 출하번호·산지)마다 몇 상자를 냈고 얼마에 팔렸는지.
+// 출하 = [산지, 출하번호, 첫 낙찰 시각, [[상자 수, 낙찰가], ...]]
+function lotsPane(lots, days, conv, corp) {
+  const day = (d) => {
+    const ships = lots[d];
+    const total = ships.reduce((s, x) => s + x[3].reduce((a, l) => a + l[0], 0), 0);
+    return `<div class="pane ${d === days[0] ? "on" : ""}" data-lpane="${d}">
+      <div class="lsum">${dayText(d)} · 출하 ${ships.length}건 · ${amount(total, conv)} · 낙찰 시각 순</div>
+      <div class="lsum">내가 낸 것을 찾아 <b>받을 돈 계산</b>을 누르세요</div>
+      <div class="lfound" role="status" hidden></div>
+      ${ships.map(([origin, spm, t, list]) => `<div class="ship" data-find="${esc(`${origin} ${spm}`)}">
+        <div class="shead"><b>${esc(origin || "산지 모름")}</b><span>${amount(list.reduce((a, l) => a + l[0], 0), conv)}</span></div>
+        <div class="sline"><div class="smeta">${esc(t || "")}${spm ? ` · 출하번호 ${esc(spm)}` : ""}</div><button type="button" class="smine" data-ship="${esc(JSON.stringify([d, `${corp.market} ${corp.corp.replace("(공)", "")}`, origin || "", spm || "", t || "", list.map(([q, p]) => [q / (conv || 1), p * (conv || 1)])]))}">받을 돈 계산 ›</button></div>
+        ${list.map(([q, p]) => `<div class="lot"><span>${amount(q, conv)}</span><b>${won(p * (conv || 1))}원</b></div>`).join("")}
+      </div>`).join("")}
+    </div>`;
+  };
+  // 낙찰가는 공판장이 문자로도 알려 주므로 찾기 칸은 작게만 둔다
+  return `<input class="lfind" type="search" placeholder="출하번호·산지로 찾기" autocomplete="off" aria-label="출하번호나 산지로 찾기">
+    ${days.length > 1 ? `<div class="ldays">${days.map((d, i) => `<button class="lday ${i ? "" : "on"}" type="button" data-lday="${d}">${shortDay(d)}</button>`).join("")}</div>` : ""}
+    ${days.map(day).join("")}`;
+}
+
+// 가격 장: 전국 가격을 크게, 그 아래 재작년·작년 이맘때와 지금을 막대로, 고른 지역은 한 줄씩
+function priceBoard(r) {
+  const ch = changeInfo(r.avg, r.prev_avg);
+  const years = [...PAST].reverse().filter(([k]) => r.past?.[k]).map(([k, label]) => [label, round100(r.past[k]), ""]);
+  const bars = years.length ? [...years, ["지금", round100(r.avg), "now"]] : [], top = Math.max(...bars.map((b) => b[1]));
+  return `<div class="pcard"><div class="pricebox"><div class="plabel">전국 평균</div>
+      <div class="price">${won(r.avg)}<small>원</small></div>
+      <div class="chg ${ch.cls}">${ch.text}</div></div>
+    ${bars.length ? `<div class="pyears" role="group" aria-label="해마다 이맘때 가격">${bars.map(([label, v, c]) =>
+      `<div class="${c}"><span>${label}</span><i style="width:${(v / top * 100).toFixed(1)}%"></i><b>${won(v)}원</b></div>`).join("")}</div>` : ""}</div>`;
+}
+function priceLocals(r, nationalDate) {
+  if (!r.locals?.length) return "";
+  return `<div class="panel plocals">${r.locals.map((x) => {
+    const c = x.loc, ch = c && changeInfo(c.avg, c.prev_avg);
+    const sub = !c ? "" : [c.date && c.date !== nationalDate ? `${shortDay(c.date)} 경매` : "", ...pastOf(c).map((v) => v.join(" "))].filter(Boolean).map((t) => `<small>${t}</small>`).join("");
+    return `<div class="ploc"><div class="pl"><b>${esc(x.name)}</b>${sub}</div>${c
+      ? `<div class="pr"><div class="price">${won(c.avg)}<small>원</small></div><div class="chg ${ch.cls}">${ch.text.replace("지난 경매보다 ", "")}</div></div>` : `<div class="none">최근 거래 없음</div>`}</div>`;
+  }).join("")}</div>`;
+}
+
+// 품목 화면의 한 장: 옆으로 넘기면 한 장씩 나온다
+// tab: 위쪽 이름 단추에 적는 짧은 이름
+const sheet = (tab, title, body, after = "") => ({ tab, title, body, after });
+
+// 고른 지역마다 하나씩. 지역을 하나도 안 골랐으면 고르기 안내만.
+function localSections(r, nationalDate) {
+  if (!r.locals?.length) return [sheet("내 지역", "내 지역 시세", `<div class="chart-note">내 지역을 고르면 지역 평균과 법인·공판장별 가격을 볼 수 있어요. 여러 곳도 고를 수 있어요.</div>
+    <button class="more-btn" data-go="#/region">내 지역 고르기</button>`)];
+  return r.locals.map((x) => localSection(x, r, nationalDate));
+}
+// 법인·공판장 하나의 상세: 낙찰 내역 / 등급별 / 최근 경매 탭 (내 지역 카드와 다른 지역 시장이 같이 쓴다)
+function corpTabs(c) {
+  // 실시간(정산 전) 자료에는 등급이 없어 '-'로 온다 → 그날은 등급별 탭을 아예 빼고, 다음 날 정산 자료가 오면 보여준다
+  const grades = mergeGrades(c.grades.filter((g) => g.grade !== "-"));
+  const lotDays = Object.keys(c.lots || {}).sort().reverse();
+  const tabs = [
+    lotDays.length && ["lots", "낙찰 내역", lotsPane(c.lots, lotDays, c.conv, c)],
+    grades.length && ["grades", "등급별",
+      grades.map((g) => `<div class="g"><span class="gb">${esc(gradeName(g.grade))}</span><span class="gq">${amount(g.boxes, c.conv)} · ${share(g.boxes, c.boxes)}</span><b>${won(g.avg)}원</b></div>`).join("")],
+    ["hist", "최근 경매", corpDetail(c)],
+  ].filter(Boolean);
+  return `<div class="tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? "" : "on"}" type="button" data-tab="${k}">${label}</button>`).join("")}</div>
+    ${tabs.map(([k, , html], i) => `<div class="pane ${i ? "" : "on"}" data-pane="${k}">${html}</div>`).join("")}
+    <button class="cclose" type="button">접기 ▴</button>`;
+}
+function localSection({ loc, name: region }, r, nationalDate) {
+  if (!loc) return sheet(esc(region), `${esc(region)} 공판장`, `<div class="chart-note">최근 한 달 동안 ${esc(region)} 도매시장 거래가 없어요.</div>`);
+  const when = loc.date !== nationalDate ? ` · ${dayText(loc.date)} 경매` : "";
+  // 물량 많은 법인부터. 처음엔 6곳만 보이고 나머지는 '더 보기'로 (지역을 여러 곳 고르면 화면이 너무 길어져서)
+  const SHOW = 6;
+  const cards = loc.corps.map((c) => ({ ...c, conv: loc.conv })).sort((a, b) => (b.boxes || 0) - (a.boxes || 0)).map((c) => {
+    const gong = /\(공\)/.test(c.corp);
+    return `<div class="corp" aria-expanded="false">
+      <button class="chead" type="button">
+        <div class="ctop">
+          <div class="nm">${esc(c.corp.replace("(공)", ""))}${gong ? `<span class="badge">공판장</span>` : ""}<small>${esc(c.market)} · ${amount(c.boxes, c.conv)}</small></div>
+          <div class="pr">${won(c.avg)}원<i class="mkv" aria-hidden="true"></i></div>
+        </div>
+      </button>
+      <div class="cdetail">
+        ${corpTabs(c)}
+      </div>
+    </div>`;
+  });
+  const corps = cards.slice(0, SHOW).join("") + (cards.length > SHOW
+    ? `<details class="morecorps"><summary>${esc(region)} 법인·공판장 ${cards.length - SHOW}곳 더 보기 ▾</summary>${cards.slice(SHOW).join("")}</details>` : "");
+  // 지역 평균가는 맨 위 가격 칸에 있으니 여기는 한 줄 요약 + 법인·공판장 카드
+  return sheet(esc(region), `${esc(region)} 공판장`, `<div class="lline">${amount(loc.boxes, loc.conv)} 거래${when}<br>싼 것 ${won(loc.low)}원 ~ 비싼 것 ${won(loc.high)}원${loc.conv ? `<br>1kg 거래를 ${esc(r.unit)} 값으로 바꿨어요.` : ""}</div>
+    <div class="corplist">${corps}</div>`);
+}
+
+function marketList(markets) {
+  if (!markets.length) return `<div class="chart-note">시장별 기록이 없어요.</div>`;
+  const sorted = [...markets].sort((a, b) => b.avg - a.avg);
+  return `<div class="gnote" style="padding:2px 2px 6px">시장을 누르면 낙찰 내역까지 볼 수 있어요.</div>` + sorted.map((m) => `<div class="corp mk" aria-expanded="false" data-mk="${markets.indexOf(m)}">
+      <button class="chead" type="button"><div class="mkt">
+        <div class="nm">${esc(m.market)}${sorted.length > 1 && m === sorted[0] ? `<span class="tag hi">가장 비쌈</span>` : ""}${sorted.length > 1 && m === sorted.at(-1) ? `<span class="tag lo">가장 쌈</span>` : ""}<small>${esc(m.corp)}</small></div>
+        <div class="pr">${won(m.avg)}원<i class="mkv" aria-hidden="true"></i></div></div></button>
+      <div class="cdetail"></div></div>`).join("");
+}
+
+// 품목 화면은 한 화면에 한 장씩: 손가락으로 옆으로 넘기거나 위의 이름을 누른다
+function startPager() {
+  const pager = $("view").querySelector(".pager"), bar = $("view").querySelector(".ptabs"), tabs = [...bar.children];
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  let now = -1;
+  // 밀려 있는 중에 손을 대면 제자리로 돌아온 뒤에 멈춘다 (갑자기 튀면 누르려던 단추를 놓친다)
+  let ending = false, graphPeek = !pager.children[0].classList.contains("news");  // 그래프 장에서도 처음 한 번은 다음 장이 살짝 보이게
+  const stopPeek = () => {
+    ending = new DOMMatrix(getComputedStyle(pager.children[0]).transform).m41 !== 0;
+    if (!ending) pager.classList.remove("peek");
+  };
+  pager.addEventListener("animationiteration", (e) => { if (ending && e.animationName === "peek") { ending = false; pager.classList.remove("peek"); } });
+  const show = (i) => {
+    if (i === now || !tabs[i]) return;
+    now = i;
+    if (i === 1 && graphPeek) { graphPeek = ending = false; pager.classList.add("peek"); }
+    else if (i > 0) stopPeek();
+    $("view").querySelector(".pedge.l").classList.toggle("off", i === 0);
+    $("view").querySelector(".pedge.r").classList.toggle("off", i === tabs.length - 1);
+    $("view").querySelector(".phint").classList.toggle("off", i > 0 || $("view").querySelector(".phint").classList.contains("off"));
+    tabs.forEach((t, k) => k === i ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current"));
+    // 이름이 많아 한 줄을 넘으면 지금 장의 이름이 가운데 보이게 줄을 민다
+    bar.scrollTo({ left: tabs[i].offsetLeft - (bar.clientWidth - tabs[i].offsetWidth) / 2, behavior });
+  };
+  bar.addEventListener("click", (e) => {
+    const i = tabs.indexOf(e.target.closest("button"));
+    if (i < 0) return;
+    pager.children[i].scrollTop = 0;
+    pager.scrollTo({ left: i * pager.clientWidth, behavior });
+  });
+  pager.addEventListener("scroll", () => show(Math.round(pager.scrollLeft / pager.clientWidth)), { passive: true });
+  pager.addEventListener("pointerdown", () => { stopPeek(); $("view").querySelector(".phint").classList.add("off"); });
+  // 습관대로 위아래로 밀어도 넘어간다: 장의 맨 아래에서 더 밀어 올리면 다음 장, 맨 위에서 더 끌어 내리면 앞 장.
+  // 손을 댈 때 이미 끝에 닿아 있던 때만 넘긴다 (긴 목록을 빠르게 훑다가 갑자기 넘어가지 않게)
+  let pull = null;
+  pager.addEventListener("touchstart", (e) => {
+    const pg = e.target.closest(".page"), t = e.touches[0];
+    pull = null;
+    if (!pg || e.touches.length > 1 || e.target.closest("input")) return;
+    for (let el = e.target; el !== pg; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+    pull = { x: t.clientX, y: t.clientY, i: [...pager.children].indexOf(pg), top: pg.scrollTop <= 1, end: pg.scrollTop + pg.clientHeight >= pg.scrollHeight - 2 };
+  }, { passive: true });
+  pager.addEventListener("touchend", (e) => {
+    const d = pull, t = e.changedTouches[0];
+    pull = null;
+    if (!d) return;
+    const dx = t.clientX - d.x, dy = t.clientY - d.y;
+    if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+    const to = dy < 0 && d.end ? d.i + 1 : dy > 0 && d.top ? d.i - 1 : -1;
+    if (!pager.children[to]) return;
+    pager.children[to].scrollTop = 0;
+    pager.scrollTo({ left: to * pager.clientWidth, behavior });
+  }, { passive: true });
+  // 컴퓨터에서는 마우스로 끌어도 넘어간다 (휴대폰 손가락은 브라우저가 알아서 넘긴다)
+  let drag = null, timer = 0;
+  pager.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button || e.target.closest("input, .ldays")) return;
+    clearTimeout(timer);
+    drag = { x: e.clientX, left: pager.scrollLeft, page: Math.max(now, 0), on: false };
+  });
+  const onMove = (e) => {
+    if (!pager.isConnected) { removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp); return; }
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on && Math.abs(dx) < 8) return;
+    if (!drag.on) { drag.on = true; pager.classList.add("drag"); getSelection()?.removeAllRanges(); }
+    pager.scrollLeft = drag.left - dx;
+  };
+  const onUp = (e) => {
+    const d = drag;
+    drag = null;
+    if (!d?.on) return;
+    const dx = e.clientX - d.x, to = Math.min(tabs.length - 1, Math.max(0, d.page + (Math.abs(dx) < 50 ? 0 : dx < 0 ? 1 : -1)));
+    pager.scrollTo({ left: to * pager.clientWidth, behavior });
+    timer = setTimeout(() => pager.classList.remove("drag"), 450);
+    // 끌다가 놓은 자리의 단추가 눌리지 않게
+    const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+    addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener("click", stop, true), 0);
+  };
+  addEventListener("pointermove", onMove);
+  addEventListener("pointerup", onUp);
+  pager.addEventListener("dragstart", (e) => e.preventDefault());
+  show(0);
+  startCharts();
+}
+
+async function viewItem(name, variety, unit) {
+  $("title").textContent = name;
+  $("view").innerHTML = `<div class="loading">${esc(name)} 시세를 불러오는 중…</div>`;
+  let data;
+  const seq = renderSeq;
+  try { data = await getItem(name); } catch { if (seq === renderSeq) $("view").innerHTML = `<div class="notice">시세를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>`; return; }
+  if (seq !== renderSeq) return;  // 기다리는 사이 다른 화면으로 갔다
+  if (!data.rows.length) { $("view").innerHTML = `<div class="empty">최근 ${esc(name)} 거래가 없어요.</div>`; return; }
+  // 고른 품종·단위 → 즐겨찾기한 것 → 거래가 가장 많은 것 순으로 보여줄 줄을 고른다
+  const favs = getFavs().filter((f) => f.item === name);
+  const r = data.rows.find((x) => variety && x.variety === variety && (!unit || x.unit === unit))
+    || data.rows.find((x) => favs.some((f) => (f.variety || "") === (x.variety || "") && f.unit === x.unit))
+    || data.rows[0];
+  const fav = { item: name, variety: r.variety, unit: r.unit };
+  viewing = fav;
+  const others = data.rows.filter((x) => x !== r);
+  // 찾은 종류가 이번 경매에 없으면 다른 종류를 보여주는 것이라고 알린다
+  const swapped = variety && (r.variety !== variety || (unit && r.unit !== unit));
+  const sheets = [
+    sheet("그래프", "두 달 그래프", `${chart(r.trend, r.locals)}
+      <div class="gnote">그래프를 손가락으로 짚으면 그날 가격이 나와요.</div>`, pastNote(r)),
+    ...localSections(r, data.date),
+    gradeSection(r.grades, data.date),
+    sizeSection(r.sizes),
+    others.length ? sheet("종류", "다른 종류", others.slice(0, 6).map((x) => `
+      <button class="rowbtn" data-go="${esc(itemHash(name, x.variety, x.unit))}"><span>${esc(hasVariety(x, name) ? x.variety : name)}<span class="sub">${esc(x.unit)} 기준</span></span><b>${won(x.avg)}원</b></button>`).join("")) : null,
+    sheet("전국", "전국 시장", marketList(r.markets)),
+  ].filter(Boolean);
+  $("view").innerHTML = `<div class="pagewrap"><div class="pinfo">${hasVariety(r, name) ? `<b>${esc(r.variety)}</b> ` : ""}${esc(r.unit)} 기준 · ${dayText(data.date)} 경매</div>
+    <nav class="ptabs" aria-label="보고 싶은 내용">${["가격", ...sheets.map((x) => x.tab)].map((t) => `<button type="button">${t}</button>`).join("")}</nav>
+    <div class="pstage"><div class="pager peek" tabindex="-1"><section class="page">
+      ${swapped ? `<div class="notice">이번 경매에 <b>${esc(variety)}${unit ? ` ${esc(unit)}` : ""}</b> 거래가 없어서 다른 종류를 보여 드려요.</div>` : ""}
+      ${priceBoard(r)}
+      ${priceLocals(r, data.date)}
+      ${alertBtn(fav)}
+      <div class="pacts">
+        <button class="star ${isFav(fav) ? "on" : ""}" id="favBtn">${ICON.star(isFav(fav))}<span>${isFav(fav) ? "즐겨찾기 됨" : "즐겨찾기"}</span></button>
+        <button id="shareBtn">${ICON.share}공유</button>
+      </div>
+    </section>${sheets.map((x) => `<section class="page"><h3>${x.title}</h3><div class="panel">${x.body}</div>${x.after}</section>`).join("")}</div><i class="pedge l" aria-hidden="true"></i><i class="pedge r" aria-hidden="true"></i><div class="phint"><span>옆으로 옮겨보세요</span><i aria-hidden="true">→</i></div></div></div>`;
+  document.body.classList.add("paged");
+  // 동그라미로 알려 주는 첫 번에는 "옆으로 옮겨보세요"가 겹치지 않게 뺀다 (옆 장이 살짝 보이는 움직임은 동그라미가 끝나면 시작)
+  if (!coachSeen("item")) { $("view").querySelector(".pager").classList.remove("peek"); $("view").querySelector(".phint").classList.add("off"); }
+  startPager();
+  coach("item", 2500);
+  $("shareBtn").addEventListener("click", () => shareItem(name, r, data.date));
+  $("favBtn").addEventListener("click", (e) => {
+    const on = toggleFav(fav);
+    paintFavBtn(on);
+    paintAlerts();
+    say(on ? "즐겨찾기에 넣었어요." : "즐겨찾기에서 뺐어요.");
+  });
+  $("view").querySelector(".pager").addEventListener("click", (e) => {
+    const card = e.target.closest(".chead")?.closest(".mk");
+    if (card) fillMarket(card, r.markets[card.dataset.mk], name, data.rows.indexOf(r));
+  });
+}
+
+// 다른 지역 시장을 처음 누를 때 그 지역 자료를 받아 상세를 채운다 (펼치고 접는 건 .chead 공통 처리)
+async function fillMarket(card, m, name, rowIndex) {
+  if (card.dataset.state) return;  // 받는 중이거나 이미 채움
+  card.dataset.state = "loading";
+  const box = card.querySelector(".cdetail"), key = `${m.region}|${name}`;
+  box.innerHTML = `<div class="gnote">자세한 내용을 불러오는 중…</div>`;
+  const locs = await cached(key, () => loadLocal(name, m.region)).catch(() => null);
+  const c = locs?.[rowIndex]?.corps.find((x) => x.market === m.market && x.corp === m.corp);
+  if (c) { box.innerHTML = corpTabs(c); card.dataset.state = "done"; return; }
+  if (!locs) itemCache.delete(key);  // 인터넷이 끊겨 못 받았으면 다시 누를 때 새로 받는다
+  box.innerHTML = `<div class="gnote">자세한 내용을 불러오지 못했어요. 접었다가 다시 눌러 주세요.</div>`;
+  card.dataset.state = "";
+}
+
+/* ---------------- 즐겨찾기 ---------------- */
+async function viewFav() {
+  $("title").textContent = "즐겨찾기";
+  const favs = getFavs();
+  if (!favs.length) {
+    $("view").innerHTML = `<div class="empty">아직 즐겨찾기가 없어요.<br><br>품목 화면에서<br><b>☆ 즐겨찾기</b> 버튼을 누르면<br>여기서 바로 볼 수 있어요.</div>`;
+    return;
+  }
+  $("view").innerHTML = `<div class="loading">불러오는 중…</div>`;
+  $("view").innerHTML = `<div style="height:14px"></div>` + await favCards(favs);
+}
+
+// 즐겨찾기 품목마다 전국 평균·지난 경매 대비·내 지역 평균을 카드로 만든다 (첫 화면과 즐겨찾기 화면이 같이 쓴다)
+// compact: 첫 화면용 작은 카드 (한 줄에 3개)
+async function favCards(favs, compact = false) {
+  const names = [...new Set(favs.map((f) => f.item))];
+  const results = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await getItem(n).catch(() => null)])));
+  // 첫 화면: 한 줄에 한 품목 (왼쪽 이름, 오른쪽 전국 평균·지난 경매 대비).
+  // 내 지역을 골랐으면 이름 아래에 전국·지역 평균을 위아래로 놓는다 (지역은 조금 작게)
+  if (compact) return `<div class="flist">${favs.map((f) => {
+    const d = results[f.item];
+    const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
+    const v = plainVariety(f.item, f.variety);
+    const go = esc(itemHash(f.item, f.variety, f.unit));
+    const head = `<div class="name one">${esc(f.item)}</div><div class="sub2 one">${v ? `<b>${esc(v)}</b> · ` : ""}${esc(f.unit)}</div>`;
+    if (!r) return `<button class="frow" data-go="${go}"><div class="fl">${head}</div><div class="fr"><div class="mini flat">거래 없음</div></div></button>`;
+    const priceOf = (x, sm = "") => {
+      const diff = x.prev_avg ? round100(x.avg - x.prev_avg) : 0;
+      return `<div class="price ${sm}">${won(x.avg)}<small>원</small></div>` + (!x.prev_avg || !diff ? `<div class="mini flat">그대로</div>`
+        : `<div class="mini ${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${won(Math.abs(diff))}</div>`);
+    };
+    if (!r.locals.length) return `<button class="frow" data-go="${go}"><div class="fl">${head}</div>
+      <div class="fr">${priceOf(r)}${rangeTag(r)}</div></button>`;
+    const locals = r.locals.map((x) => `<div class="lb">${r.locals.length > 1 ? `<i class="rdot" style="background:${x.color}"></i>` : ""}${esc(x.name)}${
+      x.loc?.date && x.loc.date !== d.date ? `<small>${shortDay(x.loc.date)}</small>` : ""}</div>${x.loc ? priceOf(x.loc, "sm") : `<div class="none">거래 없음</div>`}`).join("");
+    return `<button class="frow cmp" data-go="${go}"><div class="ftop"><div class="fl">${head}</div>${rangeTag(r)}</div>
+      <div class="pgrid"><div class="lb">전국</div>${priceOf(r)}${locals}</div></button>`;
+  }).join("")}</div>`;
+  const wrap = (f, card) => push() ? `<div class="favwrap">${card}${alertBtn(f)}</div>` : card;
+  return favs.map((f) => {
+    const d = results[f.item];
+    const r = d?.rows.find((x) => (x.variety || "") === (f.variety || "") && x.unit === f.unit);
+    const head = `<div class="name">${esc(f.item)}${f.variety && f.variety !== f.item ? `<span>${esc(f.variety)}</span>` : ""}</div><div class="unit">${esc(f.unit)} 기준 · 전국 평균</div>`;
+    if (!r) return wrap(f, `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}<div class="range">최근 거래가 없어요</div></button>`);
+    const ch = changeInfo(r.avg, r.prev_avg);
+    const older = d.date !== base.date ? `<div class="range">${dayText(d.date)} 경매</div>` : "";
+    const local = r.locals.filter((x) => x.loc).map((x) => `<div class="flocal"><i class="rdot" style="background:${x.color}"></i>${esc(x.name)} 평균 <b>${won(x.loc.avg)}원</b></div>`).join("");
+    return wrap(f, `<button class="fcard" data-go="${esc(itemHash(f.item, f.variety, f.unit))}">${head}
+      <div class="price">${won(r.avg)}<small>원</small></div><div class="chg ${ch.cls}">${ch.text}</div>${local}${older}</button>`);
+  }).join("");
+}
+
+/* ---------------- 얼마 받을까 ---------------- */
+// 직접 넣은 한 상자 가격 × 상자 수에서 수수료·상자값·운임을 뺀 금액. 가격은 품목·종류마다 따로 기억한다(prices). 넣은 숫자는 휴대폰 안에만 저장한다.
+const CALC = { item: "", variety: "", unit: "", n: 10, fee: 7, box: 0, boxSum: 0, cost: 0, prices: {} };
+const getCalc = () => ({ ...CALC, ...store.get("calc", {}) });
+const setCalc = (x) => store.set("calc", { ...getCalc(), ...x });
+const calcNum = (v, max) => Math.min(max, Math.max(0, parseFloat(String(v).replace(/[^\d.]/g, "")) || 0));
+// 상자값: 상자로 파는 품목은 한 상자 값(box) × 상자 수, 1kg씩 파는 품목은 몇 상자인지 몰라서 모두 합친 값(boxSum)
+const boxCost = (c) => c.unit === "1kg" ? c.boxSum : c.box * c.n;
+const calcNet = (avg, c) => avg * c.n * (1 - c.fee / 100) - boxCost(c) - c.cost;
+// 품목 화면의 낙찰 내역에서 고른 내 출하: 상자 수와 가격이 낙찰마다 달라서 [[상자 수, 한 상자 값], ...] 그대로 더한다
+let viewing = null, shipPick = null;
+const lotSum = (lots) => lots.reduce((a, [q, p]) => a + q * p, 0);
+const nText = (n) => (+n.toFixed(1)).toLocaleString("ko-KR");
+const lotLines = (lots, u) => `<div class="slots">${lots.map(([q, p]) => `<div><span>${nText(q)}${u}</span><b>${won(p)}원</b></div>`).join("")}<div class="sum"><span>모두 ${nText(lots.reduce((a, [q]) => a + q, 0))}${u}</span><span>${won(lotSum(lots))}원</span></div></div>`;
+async function viewCalc(ship = null) {
+  $("title").textContent = "얼마 받을까";
+  const seq = renderSeq, favs = getFavs();
+  // 출하를 넘겨받았으면 품목·상자 수·평균 가격은 그 출하 것을 쓰고, 수수료·상자값·운임만 저장된 것을 쓴다
+  const cur = () => {
+    if (!ship) return getCalc();
+    const n = ship.lots.reduce((a, [q]) => a + q, 0);
+    return { ...getCalc(), item: ship.item, variety: ship.variety || "", unit: ship.unit, n, prices: { [favKey(ship)]: n ? lotSum(ship.lots) / n : 0 } };
+  };
+  let c = cur();
+  if (!c.item && favs[0]) { setCalc({ item: favs[0].item, variety: favs[0].variety || "", unit: favs[0].unit || "" }); c = getCalc(); }
+  const names = [...new Set([...favs.map((f) => f.item), ...(c.item ? [c.item] : [])])];
+  const chips = `<div class="clab">품목</div><div class="cchips">${names.map((n) => `<button type="button" class="${n === c.item ? "on" : ""}" aria-pressed="${n === c.item}" data-citem="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="find" data-go="#/search?for=calc">${names.length ? "다른 품목" : "품목 찾기"}</button></div>`;
+  const shell = (body, after = "") => { $("view").innerHTML = `<div class="calc"><div class="kbox ${ship ? "shipbox" : ""}">${ship ? "" : chips}${body}</div>${after}</div>`; };
+  if (!c.item) return shell(`<div class="gnote">품목을 고르고 상자 수를 넣으면, 지금 시세로 얼마쯤 받을지 알려 드려요.</div>`);
+  shell(`<div class="gnote">${esc(c.item)} 시세를 불러오는 중…</div>`);
+  let data;
+  try { data = await getItem(c.item); } catch { if (seq === renderSeq) shell(`<div class="gnote">시세를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>`); return; }
+  if (seq !== renderSeq) return;
+  const rows = data.rows.filter((r) => r.avg && parseFloat(r.unit) > 0);
+  if (!rows.length) return shell(`<div class="gnote">최근 ${esc(c.item)} 거래가 없어요.</div>`);
+  const r = rows.find((x) => (x.variety || "") === c.variety && x.unit === c.unit) || rows.find((x) => (x.variety || "") === c.variety) || rows[0];
+  if (!ship && c.unit !== r.unit) { setCalc({ variety: r.variety || "", unit: r.unit }); c = getCalc(); }
+  const pkey = favKey({ item: c.item, variety: r.variety, unit: r.unit });
+  const comma = (v) => v ? v.toLocaleString("ko-KR") : "";
+  const byKg = r.unit === "1kg", kg = parseFloat(r.unit), label = (x) => `${hasVariety(x, c.item) ? `${x.variety} ` : ""}${x.unit}${x.unit === "1kg" ? "씩" : " 상자"}`;
+  const head = ship && `<b>${esc(shortName(ship.item, ship.variety))} ${esc(ship.unit)}</b><small>${dayText(ship.date)}, ${esc(ship.place)}</small>
+      <small>${esc([ship.origin, ship.no && `출하번호 ${ship.no}`].filter(Boolean).join(", "))}</small>${lotLines(ship.lots, byKg ? "kg" : "상자")}
+      <button type="button" class="more-btn smore" id="cManual">직접 넣기로 바꾸기</button>`;
+  shell(head || `<label for="cKind">종류와 무게</label>
+      <select id="cKind">${rows.map((x, i) => `<option value="${i}" ${x === r ? "selected" : ""}>${esc(label(x))}</option>`).join("")}</select>
+      <label for="cN">${byKg ? "몇 kg 보내세요?" : `${esc(r.unit)} 상자, 몇 상자 보내세요?`}</label>
+      <div class="cnum"><button type="button" data-cstep="-1" aria-label="하나 빼기">-</button><input id="cN" inputmode="numeric" autocomplete="off" maxlength="5" value="${c.n || ""}"><button type="button" data-cstep="1" aria-label="하나 더하기">+</button></div>
+      <div class="csum" id="cSum"></div>
+      <label for="cPrice" style="margin-top:18px">${byKg ? "1kg에" : "한 상자에"} 얼마예요?</label>
+      <div class="cprice"><input id="cPrice" inputmode="numeric" autocomplete="off" maxlength="11" value="${comma(c.prices[pkey])}"><span>원</span></div>
+      <div class="cfill" style="margin-bottom:0">${[["전국", r.avg], ...r.locals.filter((x) => x.loc?.avg).map((x) => [x.name, x.loc.avg])].map(([n, v]) => `<button type="button" data-cfill="${round100(v)}">${esc(n)} 시세 <b>${won(round100(v))}</b></button>`).join("")}</div>`,
+    `<div class="kbox cres" id="cTop" aria-live="polite"></div>
+    <div class="kbox" id="cSave" hidden><label for="cDay">판 날짜</label><input class="sday" id="cDay" type="date" value="${ship ? ship.date : todayIso()}">
+      <button type="button" class="sbtn" id="cLog">판매 일지에 적기</button><button type="button" class="more-btn smore" data-go="#/log">판매 일지 보기</button></div>
+    <details class="kbox cfee" id="cFeeBox" ${c.fold ? "" : "open"}><summary><span><b>빼는 돈</b><small id="cOut"></small></span><i></i></summary>
+      <div class="cf"><label for="cBox">상자값<small id="cBoxSum"></small></label><input id="cBox" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="0" value="${comma(byKg ? c.boxSum : c.box)}"><span>원</span></div>
+      <div class="cf"><label for="cCost">운임<small>모두 합쳐서</small></label><input id="cCost" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="0" value="${comma(c.cost)}"><span>원</span></div>
+      <div class="cf"><label for="cFee">시장 수수료<small id="cFeeSum"></small></label><input id="cFee" inputmode="decimal" autocomplete="off" maxlength="4" value="${c.fee}"><span>%</span></div>
+      <div class="gnote">숫자를 누르면 고칠 수 있어요. 수수료는 시장마다 달라서 정산서를 보고 넣으면 더 잘 맞아요.</div></details>
+    <div class="about">${dayText(data.date)} 시세는 평균값이에요. 등급과 크기, 그날 경매에 따라 실제로 받는 돈은 달라요.</div>`);
+  const draw = () => {
+    const c = cur();
+    if (!ship) $("cSum").textContent = byKg ? "" : `모두 ${(+(kg * c.n).toFixed(1)).toLocaleString("ko-KR")}kg`;
+    $("cBoxSum").textContent = byKg ? "모두 합쳐서" : c.box && c.n ? `${nText(c.n)}상자에 ${won(boxCost(c))}원` : "한 상자에";
+    const price = c.prices[pkey] || 0, gross = price * c.n, net = calcNet(price, c);
+    $("cFeeSum").textContent = gross && c.fee ? `${won(gross * c.fee / 100)}원` : "";
+    $("cTop").innerHTML = !c.n ? `<div class="plabel">${byKg ? "무게를" : "상자 수를"} 넣어 주세요</div>`
+      : !price ? `<div class="plabel">${byKg ? "1kg" : "한 상자"} 가격을 넣으면 받을 돈이 나와요</div>`
+      : `<div class="plabel">받을 돈</div><div class="price ${Math.abs(net) >= 1e8 ? "long" : ""}">${won(net)}<small>원</small></div><div class="gnote">판 금액 ${won(gross)}원에서 ${won(Math.round(gross) - Math.round(net))}원을 뺐어요${net < 0 ? ". 빼는 돈이 더 많아요" : ""}</div>`;
+    $("cOut").textContent = gross ? `모두 ${won(Math.round(gross) - Math.round(net))}원` : "수수료, 상자값, 운임";
+    $("cSave").hidden = !(c.n && price);
+    const written = ship && getSales().some((x) => x.key === ship.key);  // 같은 출하를 두 번 적지 않게
+    $("cLog").disabled = written; $("cLog").textContent = written ? "판매 일지에 적어 둔 출하예요" : "판매 일지에 적기";
+  };
+  $("cFee").addEventListener("input", (e) => { setCalc({ fee: calcNum(e.target.value, 50) }); draw(); });
+  const guideSave = () => { if (!$("cSave").hidden && !coachSeen("ship")) coach("save", 700); };
+  $("cFeeBox").addEventListener("toggle", (e) => setCalc({ fold: !e.target.open }));  // 접어 두면 다음에도 접힌 채로
+  $("cDay").addEventListener("input", draw);
+  $("cLog").addEventListener("click", () => {
+    const c = cur(), date = $("cDay").value || todayIso();
+    const ok = saveSales([...getSales(), { id: Date.now(), date, item: c.item, variety: r.variety || "", unit: r.unit, n: c.n, price: c.prices[pkey], fee: c.fee, box: c.box, boxSum: c.boxSum, cost: c.cost,
+      ...(ship ? { lots: ship.lots, place: ship.place, no: ship.no, key: ship.key } : {}) }]);
+    $("cLog").disabled = ok;  // 같은 것을 두 번 적지 않게. 숫자나 날짜를 바꾸면 다시 적을 수 있다
+    $("cLog").textContent = ok ? `${+date.slice(5, 7)}월 ${+date.slice(8)}일에 적었어요` : "적지 못했어요. 다시 눌러 주세요";
+  });
+  const bindWon = (id, key) => {
+    $(id).addEventListener("input", (e) => { setCalc({ [key]: Math.floor(calcNum(e.target.value, 99999999)) }); draw(); });
+    $(id).addEventListener("change", (e) => { e.target.value = comma(getCalc()[key]); });  // 다 적으면 1,500처럼 쉼표를 넣는다
+  };
+  bindWon("cBox", byKg ? "boxSum" : "box");
+  bindWon("cCost", "cost");
+  if (ship) $("cManual").addEventListener("click", () => {
+    setCalc({ item: ship.item, variety: ship.variety || "", unit: ship.unit, n: Math.max(1, Math.round(cur().n)) });
+    go("#/calc");
+  });
+  else {
+    const setN = (n) => { setCalc({ n }); draw(); };
+    $("cN").addEventListener("input", (e) => setN(Math.floor(calcNum(e.target.value, 99999))));
+    const setPrice = (v) => { setCalc({ prices: { ...getCalc().prices, [pkey]: v } }); draw(); };
+    $("cPrice").addEventListener("input", (e) => setPrice(Math.floor(calcNum(e.target.value, 99999999))));
+    $("cPrice").addEventListener("change", (e) => { e.target.value = comma(getCalc().prices[pkey]); guideSave(); });
+    $("cPrice").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });  // 자판의 완료를 누르면 자판을 내린다
+    $("view").querySelector(".cfill").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cfill]");
+      if (b) { $("cPrice").value = comma(+b.dataset.cfill); setPrice(+b.dataset.cfill); guideSave(); }
+    });
+    $("cKind").addEventListener("change", (e) => { const x = rows[e.target.value]; setCalc({ variety: x.variety || "", unit: x.unit }); renderSeq++; viewCalc(); });
+    $("view").querySelector(".cnum").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cstep]");
+      if (!b) return;
+      const n = Math.min(99999, Math.max(1, getCalc().n + +b.dataset.cstep));
+      $("cN").value = n; setN(n);
+    });
+  }
+  draw();
+  coach(!ship ? "calc" : coachSeen("calc") ? "save" : "ship", 700);
+}
+// 품목 고르기: 즐겨찾기 단추나 검색 결과
+document.addEventListener("click", (e) => {
+  const mine = e.target.closest("[data-ship]");
+  if (mine && viewing) {
+    const [date, place, origin, no, time, lots] = JSON.parse(mine.dataset.ship);
+    shipPick = { ...viewing, date, place, origin, no, lots, key: [date, place, origin, no, time, viewing.item, viewing.variety, viewing.unit].join("|") };
+    go("#/calc?ship=1");
+  }
+  const chip = e.target.closest("[data-citem]"), pick = e.target.closest("[data-cpick]");
+  if (chip) {
+    const f = getFavs().find((x) => x.item === chip.dataset.citem);
+    if (chip.dataset.citem !== getCalc().item) setCalc({ item: chip.dataset.citem, variety: f?.variety || "", unit: f?.unit || "" });
+    renderSeq++; viewCalc();
+  }
+  if (pick) { const [item, variety] = JSON.parse(pick.dataset.cpick); setCalc({ item, variety, unit: "" }); location.replace("#/calc"); }
+});
+
+/* ---------------- 판매 일지 ---------------- */
+// 계산한 판매를 날짜별로 적어 두고 달·해마다 더한다. 이 휴대폰 안(sales)에만 저장하고 어디로도 보내지 않는다.
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayIso = () => isoDay(new Date());
+const getSales = () => { const v = store.get("sales", []); return Array.isArray(v) ? v : []; };
+function saveSales(list) {
+  store.set("sales", list);
+  navigator.storage?.persist?.().catch(() => {});  // 휴대폰 공간이 모자랄 때 저절로 지워지지 않게 부탁한다
+  return JSON.stringify(getSales()) === JSON.stringify(list);
+}
+const saleGross = (x) => x.price * x.n;
+const saleNet = (x) => Math.round(calcNet(x.price, x));
+function viewLog(ym = todayIso().slice(0, 7), openId = null) {
+  $("title").textContent = "판매 일지";
+  const sales = getSales().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const [y, m] = ym.split("-"), sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+  const inYear = sales.filter((x) => x.date.startsWith(y)), inMonth = inYear.filter((x) => x.date.startsWith(ym));
+  const step = (d) => isoDay(new Date(+y, +m - 1 + d, 1)).slice(0, 7);
+  const big = (l) => { const v = sum(l, saleNet); return `<div class="price ${Math.abs(v) >= 1e8 ? "long" : ""}">${won(v)}<small>원</small></div>`; };
+  const note = (l) => l.length ? `<div class="gnote">${l.length}번 팔았어요. 판 금액 ${won(sum(l, saleGross))}원에서 ${won(Math.round(sum(l, saleGross)) - sum(l, saleNet))}원을 뺐어요</div>` : `<div class="gnote">적은 것이 없어요</div>`;
+  const months = [...new Set(inYear.map((x) => x.date.slice(0, 7)))];
+  const byKg = (x) => x.unit === "1kg", comma = (v) => v ? v.toLocaleString("ko-KR") : "";
+  const field = (x, key, label, unit, v, mode = "numeric") => `<div class="cf"><label for="s${key}${x.id}">${label}</label><input id="s${key}${x.id}" data-sf="${key}" inputmode="${mode}" autocomplete="off" maxlength="11" value="${v}"><span>${unit}</span></div>`;
+  const sale = (x) => `<details class="sale" data-sale="${x.id}" ${x.id === openId ? "open" : ""}><summary>
+      <span><b>${esc(shortName(x.item, x.variety))}</b><small>${dayText(x.date)}</small><small>${byKg(x) ? `${nText(x.n)}kg` : `${esc(x.unit)} ${nText(x.n)}상자`}, ${x.lots?.length > 1 ? `낙찰 ${x.lots.length}건` : `${byKg(x) ? "1kg" : "한 상자"} ${won(x.price)}원`}</small>${x.place ? `<small>${esc(x.place)}</small>` : ""}</span>
+      <span class="sr"><b>${won(saleNet(x))}원</b><small>고치기</small></span></summary>
+      <div class="sedit"><label for="sdate${x.id}">판 날짜</label><input class="sday" id="sdate${x.id}" data-sf="date" type="date" value="${x.date}">
+        ${x.lots ? lotLines(x.lots, byKg(x) ? "kg" : "상자") : `${field(x, "n", byKg(x) ? "무게" : "상자 수", byKg(x) ? "kg" : "개", comma(x.n))}
+        ${field(x, "price", byKg(x) ? "1kg 가격" : "한 상자 가격", "원", comma(x.price))}`}
+        ${field(x, byKg(x) ? "boxSum" : "box", `상자값<small>${byKg(x) ? "모두 합쳐서" : "한 상자에"}</small>`, "원", comma(byKg(x) ? x.boxSum : x.box))}
+        ${field(x, "cost", "운임<small>모두 합쳐서</small>", "원", comma(x.cost))}
+        ${field(x, "fee", "시장 수수료", "%", x.fee, "decimal")}
+        <div class="sacts"><button type="button" data-sdel>지우기</button><button type="button" class="save" data-ssave>저장</button></div></div></details>`;
+  $("view").innerHTML = `<div class="calc"><div class="kbox cres">
+      <div class="snav"><button type="button" data-sym="${step(-1)}" aria-label="지난달">‹</button><b>${y}년 ${+m}월</b><button type="button" data-sym="${step(1)}" aria-label="다음 달">›</button></div>
+      <div class="plabel">${ym === todayIso().slice(0, 7) ? "이번 달" : `${+m}월`}에 받은 돈</div>${big(inMonth)}${note(inMonth)}</div>
+    <div class="kbox cres"><div class="plabel">${y}년 한 해 동안 받은 돈</div>${big(inYear)}${note(inYear)}
+      ${months.map((k) => { const l = inYear.filter((x) => x.date.startsWith(k)); return `<button type="button" class="smonth" data-sym="${k}" ${k === ym ? `aria-current="true"` : ""}><span>${+k.slice(5)}월<small>${l.length}번</small></span><b>${won(sum(l, saleNet))}원</b></button>`; }).join("")}</div>
+    ${inMonth.length ? `<div class="kbox"><h3 style="margin:0 0 4px">${+m}월에 판 것</h3>${inMonth.map(sale).join("")}</div>` : ""}
+    <button type="button" class="more-btn smore" data-go="#/calc">판매 새로 적기</button>
+    <div class="about">받은 돈은 판 금액에서 수수료, 상자값, 운임을 뺀 금액이에요. 농약이나 비료값은 들어 있지 않아요.<br>적은 내용은 이 휴대폰에만 저장돼요. 앱을 지우거나 휴대폰을 바꾸면 함께 없어져요.</div></div>`;
+  $("view").querySelector(".calc").addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-sym]");
+    if (nav) { viewLog(nav.dataset.sym); if (nav.classList.contains("smonth")) window.scrollTo(0, 0); return; }
+    const box = e.target.closest("[data-sale]"), id = +box?.dataset.sale;
+    const del = e.target.closest("[data-sdel]");
+    if (del) {
+      if (!del.classList.contains("sure")) { del.classList.add("sure"); del.textContent = "정말 지우기"; return; }
+      saveSales(getSales().filter((x) => x.id !== id)); viewLog(ym); return;
+    }
+    if (e.target.closest("[data-ssave]")) {
+      const v = (k) => box.querySelector(`[data-sf="${k}"]`)?.value, next = {};
+      const old = getSales().find((x) => x.id === id);  // 공판장 낙찰 내역에서 넘어온 것은 상자 수와 가격을 그대로 둔다
+      const n = old.lots ? old.n : Math.floor(calcNum(v("n"), 99999)), price = old.lots ? old.price : Math.floor(calcNum(v("price"), 99999999));
+      const bad = !n ? "n" : !price ? "price" : !v("date") ? "date" : "";
+      if (bad) { box.querySelector(`[data-sf="${bad}"]`).focus(); return; }  // 비워 두면 저장하지 않고 그 칸으로 보낸다
+      Object.assign(next, { date: v("date"), n, price, fee: calcNum(v("fee"), 50), cost: Math.floor(calcNum(v("cost"), 99999999)) });
+      ["box", "boxSum"].forEach((k) => { if (v(k) != null) next[k] = Math.floor(calcNum(v(k), 99999999)); });
+      saveSales(getSales().map((x) => x.id === id ? { ...x, ...next } : x));
+      viewLog(next.date.slice(0, 7));
+    }
+  });
+}
+
+/* ---------------- 검색 ---------------- */
+const SEARCH_MAX = 60;
+function viewSearch(forCalc) {
+  $("title").textContent = forCalc ? "품목 고르기" : "시세 검색";
+  $("view").innerHTML = `
+    <div class="searchbox"><input id="q" type="search" placeholder="품목 이름 (예: 사과)" autocomplete="off" aria-label="품목 이름"></div>
+    <div id="results"><div class="empty">찾으실 품목 이름을<br>적어 주세요</div></div>`;
+  const input = $("q");
+  input.addEventListener("input", () => {
+    // '사과 미얀마'처럼 품목과 종류를 같이 적어도(순서·띄어쓰기 상관없이) 찾는다. 적는 중인 낱자(ㅁ)는 빼고 찾는다
+    const words = input.value.trim().split(/\s+/).map((w) => w.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/, "")).filter(Boolean);
+    if (!words.length) { $("results").innerHTML = `<div class="empty">찾으실 품목 이름을<br>적어 주세요</div>`; return; }
+    const hits = base.names.filter((n) => { const full = norm(n.item) + norm(n.variety); return words.every((w) => full.includes(w)); });
+    // 같은 품목끼리 묶는다. 품목 이름이 같은 것 → 이름에 들어 있음 → 종류 이름에만 있음 순, 같으면 거래 많은 품목부터
+    const rank = (n) => Math.min(...words.map((w) => { const it = norm(n.item); return it === w ? 0 : it.includes(w) ? 1 : 2; }));
+    const groups = new Map();
+    hits.forEach((n) => groups.set(n.item, [...(groups.get(n.item) || []), n]));
+    const sorted = [...groups.values()].sort((a, b) => rank(a[0]) - rank(b[0])).flat(), shown = sorted.slice(0, SEARCH_MAX);
+    $("results").innerHTML = shown.length ? shown.map((n) => `
+      <button class="rowbtn" ${forCalc ? `data-cpick="${esc(JSON.stringify([n.item, n.variety || ""]))}"` : `data-go="${esc(itemHash(n.item, n.variety))}"`}><span>${esc(n.item)}${n.variety && n.variety !== n.item ? `<span class="sub">${esc(n.variety)}</span>` : ""}</span><b>›</b></button>`).join("") + (sorted.length > shown.length ? `<div class="gnote">${sorted.length - shown.length}개가 더 있어요. 종류까지 적으면 바로 찾아요. (예: 사과 미얀마)</div>` : "")
+      : `<div class="empty">“${esc(input.value)}”(은)는 찾지 못했어요</div>`;
+  });
+  setTimeout(() => input.focus(), 80);
+}
+
+document.addEventListener("click", (e) => {
+  const al = e.target.closest("[data-alert]");
+  if (al) { toggleAlert(al); return; }
+  const g = e.target.closest("[data-go]");
+  if (g) go(g.dataset.go);
+  // 내 지역 고르기: 눌러서 넣고 빼기 → 다 골랐어요 / 고르지 않기
+  const tg = e.target.closest("[data-rtoggle]");
+  if (tg) {
+    const c = tg.dataset.rtoggle;
+    if (regionDraft.includes(c)) regionDraft = regionDraft.filter((x) => x !== c);
+    else if (regionDraft.length >= MAX_REGIONS) say(`최대 ${MAX_REGIONS}곳까지 고를 수 있어요. 하나를 다시 눌러 빼 주세요.`);
+    else regionDraft = [...regionDraft, c];
+    drawRegionPick();
+  }
+  if (e.target.closest("[data-rsave]") && regionDraft.length) saveRegions(regionDraft);
+  if (e.target.closest("[data-rnone]")) saveRegions([]);
+  // 법인·공판장 카드: 머리를 누르면 상세가 펼쳐지고 다시 누르면 접힌다
+  const head = e.target.closest(".chead");
+  if (head) {
+    const corp = head.parentElement;
+    corp.setAttribute("aria-expanded", corp.getAttribute("aria-expanded") === "true" ? "false" : "true");
+    if (corp.getAttribute("aria-expanded") === "true") coach("lots", 600);
+  }
+  // 아래에 붙어 있는 [접기]: 접은 뒤 보던 카드가 화면 위쪽에 오게 맞춘다 (엉뚱한 곳으로 튀지 않게)
+  const close = e.target.closest(".cclose");
+  if (close) {
+    const corp = close.closest(".corp");
+    corp.setAttribute("aria-expanded", "false");
+    const gap = corp.getBoundingClientRect().top - document.querySelector(".topbar").offsetHeight - 12;
+    if (gap < 0) (close.closest(".page") || window).scrollBy(0, gap);
+    corp.querySelector(".chead").focus({ preventScroll: true });
+  }
+  // 상세 안의 탭(낙찰 내역 / 등급별 / 최근 경매)과 낙찰 날짜 고르기
+  const pick = (btn, attr, paneAttr) => {
+    const corp = btn.closest(".corp");
+    corp.querySelectorAll(`[data-${attr}]`).forEach((b) => b.classList.toggle("on", b === btn));
+    corp.querySelectorAll(`[data-${paneAttr}]`).forEach((p) => p.classList.toggle("on", p.dataset[paneAttr] === btn.dataset[attr]));
+  };
+  const tab = e.target.closest("[data-tab]");
+  if (tab) pick(tab, "tab", "pane");
+  const lday = e.target.closest("[data-lday]");
+  if (lday) pick(lday, "lday", "lpane");
+});
+
+// 낙찰 내역 찾기: 산지나 출하번호 일부를 적으면 맞는 출하만 남긴다 (내 물건 찾기)
+document.addEventListener("input", (e) => {
+  if (!e.target.matches(".lfind")) return;
+  const t = norm(e.target.value);
+  e.target.closest(".pane").querySelectorAll("[data-lpane]").forEach((day) => {
+    let n = 0;
+    day.querySelectorAll(".ship").forEach((x) => { const hit = !t || norm(x.dataset.find).includes(t); x.hidden = !hit; if (hit) n++; });
+    const msg = day.querySelector(".lfound");
+    msg.hidden = !t;
+    msg.classList.toggle("none", !n);
+    msg.textContent = n ? `찾은 출하 ${n}건` : "이 날짜에는 없어요. 다른 날짜를 눌러 보거나 번호를 확인해 주세요.";
+  });
+});
+
+/* ---------------- 시작 ---------------- */
+let loadedAt = 0;
+(async () => {
+  try {
+    base = await getJSON(URLS.simple);
+    if (!base.date) throw new Error("no data");
+    loadedAt = Date.now();
+  } catch {
+    $("view").innerHTML = `<div class="notice">시세를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 열어 주세요.</div>`;
+    intro.ready();
+    return;
+  }
+  if (store.get("favs", null) == null) store.set("favs", base.watch || []);
+  // 처음 켠 휴대폰이면 내 지역부터 고르게 한다
+  if (getRegionCodes() == null && (!location.hash || location.hash === "#/")) location.replace("#/region");
+  route();
+  intro.ready();
+  startAlerts();
+})();
+
+// 홈 화면 앱은 껐다 켜도 뒤에서 계속 살아 있어 처음 받은 시세를 며칠씩 보여줄 수 있다.
+// 다시 화면에 나올 때 10분이 지났으면 새 시세가 있는지 확인하고, 날짜가 바뀌었으면 다시 그린다.
+const REFRESH_AFTER = 10 * 60 * 1000;
+async function refreshIfStale() {
+  if (!base || Date.now() - loadedAt < REFRESH_AFTER) return;
+  try {
+    const fresh = await getJSON(URLS.simple);
+    loadedAt = Date.now();
+    // 날짜가 바뀌었거나, 같은 날이라도 새로 수집(아침 7시 → 저녁 6시)됐으면 옛 시세를 버리고 다시 그린다
+    if (fresh.date && (fresh.date !== base.date || fresh.updated !== base.updated)) {
+      base = fresh;
+      itemCache.clear();
+      route();
+    }
+  } catch {} // 인터넷이 잠깐 끊겼으면 다음에 다시 확인
+}
+
+// 인터넷에 올린 사이트는 홈 화면에 앱으로 설치할 수 있게 서비스 워커를 등록한다.
+// 화면(코드)이 바뀌어 새 서비스 워커가 자리를 잡으면 한 번 새로 고쳐 새 화면을 보여준다.
+let swReg = null;
+if (STATIC_DATA && "serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => { swReg = r; }).catch(() => {});
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  swReg?.update().catch(() => {});
+  refreshIfStale();
+});
+</script>
+</body>
+</html>
